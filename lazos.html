@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistemas de Control UdeC — L.A., L.D. l(s) y L.C.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Animación de flujo de señal */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .animate-flow {
+      animation: dashFlow 0.9s linear infinite;
+    }
+    .transition-all-smooth {
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .katex {
+      font-size: 1.05em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior Institucional / Ingeniería -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
+          <span>Universidad de Concepción · Depto. de Ingeniería Eléctrica</span>
+          <span>•</span>
+          <span>547 353</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">
+          Anatomía de los Lazos: Lazo Abierto, Lazo Directo $l(s)$ y Lazo Cerrado
+        </h1>
+      </div>
+
+      <!-- Selector de Diagrama -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700">
+        <button id="btn-schema-general" onclick="selectDiagram('general')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth bg-amber-500 text-slate-950 shadow">
+          Esquema General (Apuntes UdeC)
+        </button>
+        <button id="btn-schema-c2" onclick="selectDiagram('c2')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth text-slate-300 hover:text-white hover:bg-slate-700">
+          Ejemplo Certamen 2023-1 (Prob. I)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Barra de Botones Interactivos de Conceptos -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+            1. Selecciona qué lazo quieres encerrar y analizar en el diagrama:
+          </h2>
+        </div>
+        <span id="badge-active-mode" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 w-fit">
+          Modo activo: Lazo Abierto (L.A.)
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Botón 1: Lazo Abierto -->
+        <button id="mode-la" onclick="selectMode('la')"
+          class="group text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/80 transition-all-smooth flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Opción 1</span>
+            <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+          </div>
+          <div class="font-bold text-slate-900 mt-1 text-sm sm:text-base">Lazo Abierto (L.A.)</div>
+          <p class="text-xs text-slate-600 mt-1">Sin realimentación. Solo camino hacia adelante.</p>
+        </button>
+
+        <!-- Botón 2: Lazo Directo l(s) -->
+        <button id="mode-ld" onclick="selectMode('ld')"
+          class="group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-orange-400 bg-white transition-all-smooth flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Opción 2</span>
+            <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+          </div>
+          <div class="font-bold text-slate-900 mt-1 text-sm sm:text-base">Lazo Directo (L.D.) $\rightarrow l(s)$</div>
+          <p class="text-xs text-slate-600 mt-1">La vuelta completa al bucle. Define $1 + l(s) = 0$.</p>
+        </button>
+
+        <!-- Botón 3: Lazo Cerrado Referencia -->
+        <button id="mode-lc-ref" onclick="selectMode('lc-ref')"
+          class="group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-emerald-400 bg-white transition-all-smooth flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Opción 3</span>
+            <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+          </div>
+          <div class="font-bold text-slate-900 mt-1 text-sm sm:text-base">Lazo Cerrado (L.C.) $\rightarrow y_d(s)$</div>
+          <p class="text-xs text-slate-600 mt-1">Sistema completo desde referencia $y_d(s)$ a salida $y(s)$.</p>
+        </button>
+
+        <!-- Botón 4: Lazo Cerrado Perturbación -->
+        <button id="mode-lc-dist" onclick="selectMode('lc-dist')"
+          class="group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-purple-400 bg-white transition-all-smooth flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-purple-700">Opción 4</span>
+            <span class="w-3 h-3 rounded-full bg-purple-600"></span>
+          </div>
+          <div class="font-bold text-slate-900 mt-1 text-sm sm:text-base">Lazo Cerrado (L.C.) $\rightarrow p(s)$</div>
+          <p class="text-xs text-slate-600 mt-1">Efecto de perturbación $p(s)$ sobre $y(s)$ (con $y_d=0$).</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Área Central: Diagrama SVG Interactivo + Panel Matemático -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- Columna Izquierda (7 cols): Pizarra de Diagrama de Bloques -->
+      <section class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+          <div>
+            <h3 id="diagram-title" class="font-bold text-slate-900 text-base sm:text-lg">
+              Esquema General de Control Realimentado (Nomenclatura UdeC)
+            </h3>
+            <p id="diagram-subtitle" class="text-xs text-slate-500">
+              Observa cómo se encierran los bloques y el recorrido de las señales según el concepto elegido.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-slate-800"></span> Señal activa</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-slate-300"></span> Rama inactiva</span>
+          </div>
+        </div>
+
+        <!-- Contenedor SVG Responsivo -->
+        <div class="w-full overflow-hidden rounded-xl bg-slate-50 border border-slate-200/80 p-2">
+          <svg id="block-diagram-svg" viewBox="0 0 880 430" class="w-full h-auto select-none">
+            <defs>
+              <!-- Marcadores de flecha -->
+              <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b" />
+              </marker>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#cbd5e1" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+              </marker>
+              <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#ea580c" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+              </marker>
+              <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7c3aed" />
+              </marker>
+              <!-- Patrón de cuadrícula suave -->
+              <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.7" />
+              </pattern>
+            </defs>
+
+            <!-- Fondo cuadriculado tipo pizarra -->
+            <rect width="880" height="430" fill="url(#grid)" />
+
+            <!-- CAPA 1: RECUADROS DE ENCIERRO (HIGHLIGHTS) -->
+            <g id="highlight-layer"></g>
+
+            <!-- CAPA 2: CABLES / CONEXIONES BASE -->
+            <g id="wires-layer"></g>
+
+            <!-- CAPA 3: FLECHAS ANIMADAS DE FLUJO -->
+            <g id="flow-layer"></g>
+
+            <!-- CAPA 4: BLOQUES Y SUMADORES -->
+            <g id="blocks-layer"></g>
+
+            <!-- CAPA 5: ETIQUETAS DE SEÑALES Y ANOTACIONES -->
+            <g id="labels-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Leyenda rápida debajo del diagrama -->
+        <div id="diagram-caption" class="mt-3 p-3 rounded-xl bg-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        </div>
+      </section>
+
+      <!-- Columna Derecha (5 cols): Desarrollo Algebraico y Explicación Paso a Paso -->
+      <section class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 id="panel-title" class="font-extrabold text-slate-900 text-lg">
+            Análisis Matemático
+          </h3>
+          <span id="panel-tag" class="px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-blue-100 text-blue-800">
+            L.A.
+          </span>
+        </div>
+
+        <!-- Tarjeta de Fórmula Principal -->
+        <div id="formula-card" class="p-4 rounded-xl border-2 border-blue-200 bg-blue-50/50 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-800" id="formula-label">
+            Función de Transferencia Resultante
+          </div>
+          <div id="formula-main" class="overflow-x-auto py-1 text-slate-900">
+            <!-- KaTeX renderizado aquí -->
+          </div>
+        </div>
+
+        <!-- Desarrollo Paso a Paso -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Desarrollo Paso a Paso (Como en Certamen)
+          </h4>
+          <div id="steps-container" class="space-y-2.5 text-sm text-slate-700">
+            <!-- Pasos dinámicos -->
+          </div>
+        </div>
+
+        <!-- Alerta / Dato Clave de Estabilidad -->
+        <div id="stability-box" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950">
+          <!-- Nota de estabilidad -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Panel Inferior: Regla Mnemotécnica para el Certamen -->
+    <section class="bg-slate-900 text-white rounded-2xl shadow-md p-5 sm:p-6 border border-slate-800">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Truco infalible para resolver cualquier diagrama en 10 segundos</span>
+          <h3 class="text-lg sm:text-xl font-extrabold mt-0.5">Regla Mnemotécnica para el Certamen (Fórmula de Mason simplificada)</h3>
+        </div>
+        <div class="bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 text-center">
+          <span class="text-xs text-slate-400 block">Para cualquier entrada $X(s)$ hacia la salida $Y(s)$:</span>
+          <span class="text-base sm:text-lg font-bold text-amber-300">
+            $$\frac{Y(s)}{X(s)} = \frac{\text{Camino Directo }(X \to Y)}{1 + l(s)}$$
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div class="bg-slate-800/70 p-4 rounded-xl border border-slate-700/80">
+          <div class="font-bold text-emerald-400 mb-1 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-extrabold">1</span>
+            Numerador: Camino en línea recta
+          </div>
+          <p class="text-slate-300 text-xs leading-relaxed">
+            Multiplica <strong>únicamente</strong> los bloques que atraviesa la señal en línea recta desde la entrada que estás analizando ($y_d$ o $p$) hasta la salida $y(s)$, <strong>sin retroceder</strong> por la realimentación.
+          </p>
+        </div>
+
+        <div class="bg-slate-800/70 p-4 rounded-xl border border-slate-700/80">
+          <div class="font-bold text-orange-400 mb-1 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-orange-500/20 text-orange-300 flex items-center justify-center text-xs font-extrabold">2</span>
+            Denominador: Siempre $1 + l(s)$
+          </div>
+          <p class="text-slate-300 text-xs leading-relaxed">
+            El denominador <strong>NO cambia</strong> sin importar si entras por $y_d(s)$ o por $p(s)$. Siempre es $1 + l(s)$ (para realimentación negativa), donde $l(s)$ es el producto de <strong>todos</strong> los bloques al dar una vuelta entera al bucle.
+          </p>
+        </div>
+
+        <div class="bg-slate-800/70 p-4 rounded-xl border border-slate-700/80">
+          <div class="font-bold text-amber-400 mb-1 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-extrabold">3</span>
+            Estabilidad: $1 + l(s) = 0$
+          </div>
+          <p class="text-slate-300 text-xs leading-relaxed">
+            Como el denominador manda en los polos del sistema, la ecuación $1 + l(s) = 0$ determina la <strong>estabilidad absoluta del Lazo Cerrado</strong>. Si el sistema es estable para $y_d(s)$, también lo es para $p(s)$.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Estado global de la aplicación
+    let currentDiagram = 'general'; // 'general' | 'c2'
+    let currentMode = 'la';         // 'la' | 'ld' | 'lc-ref' | 'lc-dist'
+
+    // Renderizar fórmulas con KaTeX de forma segura
+    function renderMath() {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // Cambiar entre Esquema General UdeC y Ejemplo Certamen 2023-1
+    function selectDiagram(diagram) {
+      currentDiagram = diagram;
+
+      const btnGen = document.getElementById('btn-schema-general');
+      const btnC2 = document.getElementById('btn-schema-c2');
+
+      if (diagram === 'general') {
+        btnGen.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth bg-amber-500 text-slate-950 shadow';
+        btnC2.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth text-slate-300 hover:text-white hover:bg-slate-700';
+      } else {
+        btnC2.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth bg-amber-500 text-slate-950 shadow';
+        btnGen.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all-smooth text-slate-300 hover:text-white hover:bg-slate-700';
+      }
+
+      updateUI();
+    }
+
+    // Cambiar entre los 4 modos conceptuales
+    function selectMode(mode) {
+      currentMode = mode;
+
+      const styles = {
+        'la': {
+          active: 'group text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/90 shadow-sm transition-all-smooth flex flex-col justify-between',
+          inactive: 'group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-400 bg-white transition-all-smooth flex flex-col justify-between',
+          badge: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 w-fit',
+          badgeText: 'Modo activo: Lazo Abierto (L.A.)'
+        },
+        'ld': {
+          active: 'group text-left p-3.5 rounded-xl border-2 border-orange-500 bg-orange-50/90 shadow-sm transition-all-smooth flex flex-col justify-between',
+          inactive: 'group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-orange-400 bg-white transition-all-smooth flex flex-col justify-between',
+          badge: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 w-fit',
+          badgeText: 'Modo activo: Lazo Directo (L.D.) → l(s)'
+        },
+        'lc-ref': {
+          active: 'group text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/90 shadow-sm transition-all-smooth flex flex-col justify-between',
+          inactive: 'group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-emerald-400 bg-white transition-all-smooth flex flex-col justify-between',
+          badge: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 w-fit',
+          badgeText: 'Modo activo: Lazo Cerrado (L.C.) → Referencia'
+        },
+        'lc-dist': {
+          active: 'group text-left p-3.5 rounded-xl border-2 border-purple-600 bg-purple-50/90 shadow-sm transition-all-smooth flex flex-col justify-between',
+          inactive: 'group text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-purple-400 bg-white transition-all-smooth flex flex-col justify-between',
+          badge: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800 w-fit',
+          badgeText: 'Modo activo: Lazo Cerrado (L.C.) → Perturbación'
+        }
+      };
+
+      ['la', 'ld', 'lc-ref', 'lc-dist'].forEach(m => {
+        const el = document.getElementById(`mode-${m}`);
+        el.className = (m === mode) ? styles[m].active : styles[m].inactive;
+      });
+
+      const badge = document.getElementById('badge-active-mode');
+      badge.className = styles[mode].badge;
+      badge.textContent = styles[mode].badgeText;
+
+      updateUI();
+    }
+
+    // Dibuja el diagrama SVG dinámico según diagrama y modo
+    function renderSVG() {
+      const highlightLayer = document.getElementById('highlight-layer');
+      const wiresLayer = document.getElementById('wires-layer');
+      const flowLayer = document.getElementById('flow-layer');
+      const blocksLayer = document.getElementById('blocks-layer');
+      const labelsLayer = document.getElementById('labels-layer');
+
+      const isGen = currentDiagram === 'general';
+      const mode = currentMode;
+
+      // Coordenadas clave
+      // Sumador 1: (130, 195)
+      // Controlador: x=195..305, y=165..225
+      // Actuador: x=365..475, y=165..225
+      // Planta: x=535..665, y=165..225
+      // Sumador 2 (perturbación): (735, 195)
+      // Nodo salida y(s): (795, 195) -> salida en (860, 195)
+      // Rama feedback: baja desde (795, 195) a y=335, pasa por Sensor x=395..525 y=305..365, llega a x=130 y sube a Sumador 1
+
+      const cMain = '#1e293b';
+      const cMuted = '#cbd5e1';
+
+      // Determinar qué partes están activas o atenuadas
+      const feedbackActive = (mode !== 'la');
+      const distActive = (mode === 'lc-dist');
+      const refActive = (mode !== 'lc-dist');
+
+      const wireForwardColor = (mode === 'la') ? '#2563eb' : (mode === 'ld' ? '#ea580c' : (mode === 'lc-ref' ? '#059669' : '#475569'));
+      const wireFeedbackColor = !feedbackActive ? cMuted : (mode === 'ld' ? '#ea580c' : (mode === 'lc-ref' ? '#059669' : '#7c3aed'));
+      const wireDistColor = distActive ? '#7c3aed' : cMuted;
+
+      // 1. CAPA DE ENCIERROS (HIGHLIGHTS)
+      let highlightHTML = '';
+
+      if (mode === 'la') {
+        // Rectángulo punteado azul encerrando solo el camino directo sin realimentación
+        highlightHTML = `
+          <rect x="178" y="138" width="505" height="114" rx="16" fill="#dbeafe" fill-opacity="0.45" stroke="#2563eb" stroke-width="3" stroke-dasharray="10 6" />
+          <rect x="188" y="114" width="275" height="24" rx="6" fill="#2563eb" />
+          <text x="325" y="130" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" letter-spacing="0.5">
+            LAZO ABIERTO (L.A.) — SIN REALIMENTACIÓN
+          </text>
+          <!-- Marca de corte en la línea de realimentación -->
+          <g transform="translate(620, 335)">
+            <line x1="-14" y1="-14" x2="14" y2="14" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+            <line x1="14" y1="-14" x2="-14" y2="14" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+            <rect x="22" y="-12" width="148" height="24" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1" />
+            <text x="96" y="4" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="700">Lazo abierto / cortado</text>
+          </g>
+        `;
+      } else if (mode === 'ld') {
+        // Contorno naranja que recorre la vuelta completa del bucle
+        highlightHTML = `
+          <rect x="102" y="142" width="712" height="242" rx="28" fill="#ffedd5" fill-opacity="0.35" stroke="#ea580c" stroke-width="3.5" stroke-dasharray="12 6" />
+          <rect x="180" y="115" width="335" height="26" rx="7" fill="#ea580c" />
+          <text x="347" y="132" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800" letter-spacing="0.4">
+            LAZO DIRECTO l(s) = VUELTA COMPLETA AL BUCLE
+          </text>
+          <rect x="295" y="388" width="320" height="24" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5" />
+          <text x="455" y="404" text-anchor="middle" fill="#9a3412" font-size="11" font-weight="700">
+            Producto de todos los bloques dentro del lazo cerrado
+          </text>
+        `;
+      } else if (mode === 'lc-ref') {
+        // Gran recuadro verde encerrando TODO el sistema desde yd(s) hasta y(s)
+        highlightHTML = `
+          <rect x="85" y="128" width="738" height="265" rx="22" fill="#d1fae5" fill-opacity="0.4" stroke="#059669" stroke-width="3.5" />
+          <rect x="105" y="102" width="375" height="26" rx="7" fill="#059669" />
+          <text x="292" y="119" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800" letter-spacing="0.4">
+            LAZO CERRADO (L.C.) — ENTRADA yd(s) A SALIDA y(s)
+          </text>
+        `;
+      } else if (mode === 'lc-dist') {
+        // Recuadro morado destacando el camino desde p(s) hasta y(s) y el bucle de estabilización
+        highlightHTML = `
+          <rect x="85" y="128" width="738" height="265" rx="22" fill="#f3e8ff" fill-opacity="0.4" stroke="#7c3aed" stroke-width="3.5" />
+          <rect x="692" y="12" width="90" height="198" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="7 4" />
+          <rect x="105" y="102" width="390" height="26" rx="7" fill="#7c3aed" />
+          <text x="300" y="119" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800" letter-spacing="0.4">
+            LAZO CERRADO (L.C.) — PERTURBACIÓN p(s) A SALIDA y(s)
+          </text>
+        `;
+      }
+
+      highlightLayer.innerHTML = highlightHTML;
+
+      // 2. CAPA DE CABLES BASE
+      let wiresHTML = `
+        <!-- Entrada yd(s) al Sumador 1 -->
+        <line x1="25" y1="195" x2="112" y2="195" stroke="${refActive ? cMain : cMuted}" stroke-width="2.5" marker-end="url(#${refActive ? 'arrow-dark' : 'arrow-muted'})" />
+        <!-- Sumador 1 a Controlador -->
+        <line x1="148" y1="195" x2="191" y2="195" stroke="${wireForwardColor}" stroke-width="2.5" marker-end="url(#arrow-dark)" />
+        <!-- Controlador a Actuador -->
+        <line x1="305" y1="195" x2="361" y2="195" stroke="${wireForwardColor}" stroke-width="2.5" marker-end="url(#arrow-dark)" />
+        <!-- Actuador a Planta -->
+        <line x1="475" y1="195" x2="531" y2="195" stroke="${wireForwardColor}" stroke-width="2.5" marker-end="url(#arrow-dark)" />
+        <!-- Planta a Sumador 2 -->
+        <line x1="665" y1="195" x2="717" y2="195" stroke="${wireForwardColor}" stroke-width="2.5" marker-end="url(#arrow-dark)" />
+        <!-- Sumador 2 a Salida y(s) -->
+        <line x1="753" y1="195" x2="854" y2="195" stroke="${cMain}" stroke-width="2.5" marker-end="url(#arrow-dark)" />
+
+        <!-- Rama de Realimentación (desde nodo 795,195 -> baja a 335 -> izquierda -> sube a 130,213) -->
+        <circle cx="795" cy="195" r="4.5" fill="${feedbackActive ? cMain : cMuted}" />
+        <polyline points="795,195 795,335 530,335" fill="none" stroke="${wireFeedbackColor}" stroke-width="2.5" marker-end="url(#${feedbackActive ? 'arrow-dark' : 'arrow-muted'})" />
+        <polyline points="395,335 130,335 130,215" fill="none" stroke="${wireFeedbackColor}" stroke-width="2.5" marker-end="url(#${feedbackActive ? 'arrow-dark' : 'arrow-muted'})" />
+      `;
+
+      // Rama de perturbación p(s)
+      if (isGen) {
+        wiresHTML += `
+          <line x1="735" y1="22" x2="735" y2="56" stroke="${wireDistColor}" stroke-width="2.5" marker-end="url(#${distActive ? 'arrow-purple' : 'arrow-muted'})" />
+          <line x1="735" y1="112" x2="735" y2="175" stroke="${wireDistColor}" stroke-width="2.5" marker-end="url(#${distActive ? 'arrow-purple' : 'arrow-muted'})" />
+        `;
+      } else {
+        wiresHTML += `
+          <line x1="735" y1="30" x2="735" y2="175" stroke="${wireDistColor}" stroke-width="2.5" marker-end="url(#${distActive ? 'arrow-purple' : 'arrow-muted'})" />
+        `;
+      }
+
+      wiresLayer.innerHTML = wiresHTML;
+
+      // 3. CAPA DE FLECHAS ANIMADAS (FLUJO DE SEÑAL)
+      let flowHTML = '';
+      if (mode === 'la') {
+        flowHTML = `
+          <line x1="150" y1="195" x2="715" y2="195" stroke="#2563eb" stroke-width="4" stroke-dasharray="8 8" class="animate-flow" opacity="0.55" />
+        `;
+      } else if (mode === 'ld') {
+        // Vuelta completa al lazo en naranja animado
+        flowHTML = `
+          <polyline points="150,195 795,195 795,335 130,335 130,216" fill="none" stroke="#ea580c" stroke-width="4.5" stroke-dasharray="10 8" class="animate-flow" opacity="0.7" />
+        `;
+      } else if (mode === 'lc-ref') {
+        // Camino directo en verde animado desde yd hasta y
+        flowHTML = `
+          <line x1="30" y1="195" x2="850" y2="195" stroke="#059669" stroke-width="4.5" stroke-dasharray="10 8" class="animate-flow" opacity="0.65" />
+        `;
+      } else if (mode === 'lc-dist') {
+        // Camino desde p(s) hasta y(s) en morado animado
+        flowHTML = `
+          <polyline points="735,28 735,195 850,195" fill="none" stroke="#7c3aed" stroke-width="4.5" stroke-dasharray="10 8" class="animate-flow" opacity="0.75" />
+        `;
+      }
+      flowLayer.innerHTML = flowHTML;
+
+      // 4. CAPA DE BLOQUES Y SUMADORES
+      const hcText = isGen ? 'hc(s)' : 'K';
+      const haText = isGen ? 'ha(s)' : '1 / (s + 2)';
+      const hyuMain = isGen ? 'hyu(s)' : 's - 1';
+      const hyuSub = isGen ? 'Planta' : '(s + 1)(s + 3)';
+      const hstMain = isGen ? 'hst(s)' : '1';
+      const hstSub = isGen ? 'Sensor / Transm.' : 'Realim. Unitaria';
+
+      const blockBorderForward = (mode === 'la') ? '#2563eb' : (mode === 'ld' ? '#ea580c' : (mode === 'lc-ref' ? '#059669' : '#334155'));
+      const blockBorderFeedback = !feedbackActive ? '#cbd5e1' : (mode === 'ld' ? '#ea580c' : (mode === 'lc-ref' ? '#059669' : '#7c3aed'));
+
+      let blocksHTML = `
+        <!-- Sumador 1 (Error) -->
+        <circle cx="130" cy="195" r="18" fill="#ffffff" stroke="${cMain}" stroke-width="2.5" />
+        <text x="121" y="191" font-size="13" font-weight="800" fill="#0f172a">+</text>
+        <text x="135" y="207" font-size="15" font-weight="800" fill="#dc2626">−</text>
+
+        <!-- Bloque Controlador -->
+        <rect x="195" y="165" width="110" height="60" rx="10" fill="#ffffff" stroke="${blockBorderForward}" stroke-width="2.5" />
+        <text x="250" y="193" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">${hcText}</text>
+        <text x="250" y="211" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">Controlador</text>
+
+        <!-- Bloque Actuador -->
+        <rect x="365" y="165" width="110" height="60" rx="10" fill="#ffffff" stroke="${blockBorderForward}" stroke-width="2.5" />
+        <text x="420" y="193" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">${haText}</text>
+        <text x="420" y="211" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">Actuador</text>
+
+        <!-- Bloque Planta -->
+        <rect x="535" y="160" width="130" height="70" rx="10" fill="#ffffff" stroke="${blockBorderForward}" stroke-width="2.5" />
+        ${isGen ? `
+          <text x="600" y="193" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">${hyuMain}</text>
+          <text x="600" y="212" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">${hyuSub}</text>
+        ` : `
+          <text x="600" y="185" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${hyuMain}</text>
+          <line x1="555" y1="193" x2="645" y2="193" stroke="#0f172a" stroke-width="1.5" />
+          <text x="600" y="210" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">${hyuSub}</text>
+          <text x="600" y="224" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">Planta</text>
+        `}
+
+        <!-- Sumador 2 (Perturbación) -->
+        <circle cx="735" cy="195" r="18" fill="#ffffff" stroke="${cMain}" stroke-width="2.5" />
+        <text x="724" y="200" font-size="13" font-weight="800" fill="#0f172a">+</text>
+        <text x="735" y="188" text-anchor="middle" font-size="13" font-weight="800" fill="${distActive ? '#7c3aed' : '#0f172a'}">+</text>
+
+        <!-- Bloque Sensor / Transmisor (Rama inferior) -->
+        <rect x="395" y="305" width="130" height="60" rx="10" fill="${feedbackActive ? '#ffffff' : '#f1f5f9'}" stroke="${blockBorderFeedback}" stroke-width="2.5" />
+        <text x="460" y="333" text-anchor="middle" font-size="14" font-weight="800" fill="${feedbackActive ? '#0f172a' : '#94a3b8'}">${hstMain}</text>
+        <text x="460" y="351" text-anchor="middle" font-size="10.5" font-weight="600" fill="${feedbackActive ? '#64748b' : '#94a3b8'}">${hstSub}</text>
+      `;
+
+      // Bloque hyp(s) si es esquema general
+      if (isGen) {
+        blocksHTML += `
+          <rect x="690" y="60" width="90" height="52" rx="10" fill="${distActive ? '#ffffff' : '#f8fafc'}" stroke="${distActive ? '#7c3aed' : '#cbd5e1'}" stroke-width="2.5" />
+          <text x="735" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="${distActive ? '#5b21b6' : '#94a3b8'}">hyp(s)</text>
+          <text x="735" y="100" text-anchor="middle" font-size="9.5" font-weight="600" fill="${distActive ? '#7c3aed' : '#94a3b8'}">Perturbación</text>
+        `;
+      }
+
+      blocksLayer.innerHTML = blocksHTML;
+
+      // 5. CAPA DE ETIQUETAS DE SEÑALES
+      labelsLayer.innerHTML = `
+        <!-- yd(s) -->
+        <text x="45" y="183" text-anchor="middle" font-size="14" font-weight="800" fill="${refActive ? '#0f172a' : '#94a3b8'}">
+          yd(s)${mode === 'lc-dist' ? ' = 0' : ''}
+        </text>
+        <!-- e(s) -->
+        <text x="170" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">e(s)</text>
+        <!-- v(s) -->
+        <text x="335" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">v(s)</text>
+        <!-- u(s) -->
+        <text x="505" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">u(s)</text>
+        <!-- p(s) -->
+        <text x="765" y="34" text-anchor="start" font-size="14" font-weight="800" fill="${distActive ? '#7c3aed' : '#94a3b8'}">
+          p(s)${mode === 'lc-ref' ? ' = 0' : ''}
+        </text>
+        <!-- y(s) -->
+        <text x="832" y="183" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">y(s)</text>
+        <!-- ys(s) -->
+        <text x="255" y="324" text-anchor="middle" font-size="13" font-weight="700" fill="${feedbackActive ? '#475569' : '#cbd5e1'}">ys(s)</text>
+      `;
+    }
+
+    // Actualiza toda la interfaz textual, matemática y visual
+    function updateUI() {
+      renderSVG();
+
+      const isGen = currentDiagram === 'general';
+      const mode = currentMode;
+
+      // Títulos del diagrama
+      document.getElementById('diagram-title').textContent = isGen
+        ? 'Esquema General de Control Realimentado (Nomenclatura UdeC)'
+        : 'Ejemplo Real: Certamen 2 (2023-1) — Problema I';
+
+      document.getElementById('diagram-subtitle').textContent = isGen
+        ? 'Modelo estándar del Capítulo 1 y 3 de los apuntes del Prof. José Espinoza.'
+        : 'Planta con cero en el semiplano derecho (s - 1) y perturbación directa a la salida.';
+
+      const formulaCard = document.getElementById('formula-card');
+      const formulaLabel = document.getElementById('formula-label');
+      const formulaMain = document.getElementById('formula-main');
+      const panelTitle = document.getElementById('panel-title');
+      const panelTag = document.getElementById('panel-tag');
+      const stepsContainer = document.getElementById('steps-container');
+      const stabilityBox = document.getElementById('stability-box');
+      const diagramCaption = document.getElementById('diagram-caption');
+
+      // Configuración por modo
+      if (mode === 'la') {
+        panelTitle.textContent = 'Lazo Abierto (L.A.)';
+        panelTag.textContent = 'Sin Realimentación';
+        panelTag.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-blue-100 text-blue-800';
+        formulaCard.className = 'p-4 rounded-xl border-2 border-blue-200 bg-blue-50/60 space-y-2';
+        formulaLabel.className = 'text-xs font-bold uppercase tracking-wider text-blue-800';
+        formulaLabel.textContent = 'F. de T. en Lazo Abierto (Camino directo sin cerrar el lazo)';
+
+        if (isGen) {
+          formulaMain.innerHTML = `$$H_{LA}(s) = \\frac{Y(s)}{E(s)} = h_c(s)\\,h_a(s)\\,h_{yu}(s)$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. ¿Qué ocurre físicamente?</strong> Se desconecta el sensor $h_{st}(s)$. El sistema no mide la salida $y(s)$ y por lo tanto no corrige errores ni perturbaciones.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Bloques incluidos:</strong> Únicamente los bloques en cascada desde el controlador hasta la planta ($h_c \\cdot h_a \\cdot h_{yu}$). No incluye el bloque del sensor $h_{st}(s)$.
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Estabilidad en L.A.:</strong> Depende exclusivamente de los polos propios de $h_c(s)$, $h_a(s)$ y $h_{yu}(s)$. Si la planta es inestable en L.A., seguirá siendo inestable.`;
+          diagramCaption.innerHTML = `<strong class="text-blue-700">Visualización L.A.:</strong> El recuadro azul encierra solo los bloques en línea recta hacia adelante. La rama inferior del sensor $h_{st}(s)$ queda cortada (cruz roja).`;
+        } else {
+          formulaMain.innerHTML = `$$H_{LA}(s) = K \\cdot \\frac{1}{s+2} \\cdot \\frac{s-1}{(s+1)(s+3)} = \\frac{K(s-1)}{(s+1)(s+2)(s+3)}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Multiplicación directa:</strong> Multiplicamos el controlador $K$, el actuador $\\frac{1}{s+2}$ y la planta $\\frac{s-1}{(s+1)(s+3)}$.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Polos en Lazo Abierto:</strong> Están en $s = -1, -2, -3$. Como todos tienen parte real negativa, este sistema es <strong>estable en Lazo Abierto</strong> para cualquier $K$.
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>¡Ojo con el certamen!</strong> Aunque en L.A. es estable para cualquier $K$, al cerrar el lazo (ver Opción 2 y 3) el cero $(s-1)$ hará que el sistema se vuelva inestable si $K \\ge 6$.`;
+          diagramCaption.innerHTML = `<strong class="text-blue-700">Visualización L.A. (Certamen 2023-1):</strong> En Lazo Abierto la señal pasa por $K$, el actuador y la planta sin volver al sumador. Sus polos son $-1, -2$ y $-3$.`;
+        }
+      }
+
+      else if (mode === 'ld') {
+        panelTitle.textContent = 'Lazo Directo (L.D.) → l(s)';
+        panelTag.textContent = 'Vuelta Completa';
+        panelTag.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-orange-100 text-orange-800';
+        formulaCard.className = 'p-4 rounded-xl border-2 border-orange-200 bg-orange-50/60 space-y-2';
+        formulaLabel.className = 'text-xs font-bold uppercase tracking-wider text-orange-800';
+        formulaLabel.textContent = 'Función de Transferencia en Lazo Directo l(s)';
+
+        if (isGen) {
+          formulaMain.innerHTML = `$$l(s) = h_c(s)\\,h_a(s)\\,h_{yu}(s)\\,h_{st}(s)$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. ¿Por qué se llama $l(s)$?</strong> Representa la ganancia total que experimenta una señal al dar <strong>una vuelta completa</strong> alrededor del lazo cerrado (incluyendo al sensor $h_{st}(s)$).
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Diferencia clave con L.A.:</strong> Si el sensor tiene dinámica ($h_{st}(s) \\neq 1$), entonces $l(s) \\neq H_{LA}(s)$. Solo coinciden cuando la realimentación es unitaria ($h_{st}(s) = 1$).
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Ecuación Característica:</strong> Al igualar $1 + l(s) = 0$, obtenemos exactamente los <strong>polos de Lazo Cerrado</strong>.
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Respondiendo tu duda clave:</strong> La fórmula $1 + l(s) = 0$ es la ecuación característica del <strong>LAZO CERRADO (L.C.)</strong>, construida usando la función de vuelta completa $l(s)$.`;
+          diagramCaption.innerHTML = `<strong class="text-orange-700">Visualización L.D. $l(s)$:</strong> Sigue las flechas animadas naranjas: $l(s)$ recorre toda la pista cerrada pasando por $h_c(s)$, $h_a(s)$, $h_{yu}(s)$ y bajando por $h_{st}(s)$.`;
+        } else {
+          formulaMain.innerHTML = `$$l(s) = K \\cdot \\frac{1}{s+2} \\cdot \\frac{s-1}{(s+1)(s+3)} \\cdot \\underbrace{1}_{h_{st}(s)} = \\frac{K(s-1)}{(s+1)(s+2)(s+3)}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Vuelta completa:</strong> Como la realimentación es unitaria ($h_{st}(s)=1$), en este ejercicio $l(s)$ coincide algebraicamente con el camino directo.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Ecuación de estabilidad de L.C.:</strong> Planteamos $1 + l(s) = 0$:
+              $$1 + \\frac{K(s-1)}{(s+1)(s+2)(s+3)} = 0$$
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Polinomio Característico ($A_{cl}(s)$):</strong> Multiplicando por el denominador:
+              $$(s+1)(s+2)(s+3) + K(s-1) = 0 \\implies s^3 + 6s^2 + (11+K)s + (6-K) = 0$$
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Resultado Certamen 2023-1 (a):</strong> Aplicando Routh-Hurwitz a $1 + l(s) = 0$, el sistema en Lazo Cerrado es estable solo si $-\\frac{60}{7} < K < 6$.`;
+          diagramCaption.innerHTML = `<strong class="text-orange-700">Visualización L.D. $l(s)$:</strong> El contorno naranja encierra todo el bucle. Las raíces de $1 + l(s) = 0$ son los polos de Lazo Cerrado.`;
+        }
+      }
+
+      else if (mode === 'lc-ref') {
+        panelTitle.textContent = 'Lazo Cerrado (L.C.) → Referencia';
+        panelTag.textContent = 'Sistema Completo';
+        panelTag.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-emerald-100 text-emerald-800';
+        formulaCard.className = 'p-4 rounded-xl border-2 border-emerald-200 bg-emerald-50/60 space-y-2';
+        formulaLabel.className = 'text-xs font-bold uppercase tracking-wider text-emerald-800';
+        formulaLabel.textContent = 'F. de T. en Lazo Cerrado respecto a yd(s) (con p(s) = 0)';
+
+        if (isGen) {
+          formulaMain.innerHTML = `$$h_{yy_d}(s) = \\left.\\frac{Y(s)}{Y_d(s)}\\right|_{P(s)=0} = \\frac{h_c(s)\\,h_a(s)\\,h_{yu}(s)}{1 + \\underbrace{h_c(s)\\,h_a(s)\\,h_{yu}(s)\\,h_{st}(s)}_{l(s)}}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Ecuaciones del lazo:</strong><br/>
+              • Error: $E(s) = Y_d(s) - h_{st}(s)Y(s)$<br/>
+              • Salida: $Y(s) = h_c(s)h_a(s)h_{yu}(s)E(s)$
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Despeje:</strong> Reemplazando $E(s)$ y agrupando $Y(s)$ a la izquierda:
+              $$Y(s)\\big[1 + h_c(s)h_a(s)h_{yu}(s)h_{st}(s)\\big] = h_c(s)h_a(s)h_{yu}(s)Y_d(s)$$
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Lectura visual:</strong> Numerador = bloques en línea recta de $y_d$ a $y$. Denominador = $1 + l(s)$.
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Polos de Lazo Cerrado:</strong> Son exactamente las raíces del denominador $1 + l(s) = 0$. El numerador <strong>no</strong> afecta la estabilidad (solo aporta ceros que moldean el transitorio).`;
+          diagramCaption.innerHTML = `<strong class="text-emerald-700">Visualización L.C. (Referencia):</strong> El gran recuadro verde encierra todo el sistema realimentado como una sola caja negra cuya entrada es $y_d(s)$ y salida es $y(s)$.`;
+        } else {
+          formulaMain.innerHTML = `$$h_{yy_d}(s) = \\frac{Y(s)}{Y_d(s)} = \\frac{\\frac{K(s-1)}{(s+1)(s+2)(s+3)}}{1 + \\frac{K(s-1)}{(s+1)(s+2)(s+3)}} = \\frac{K(s-1)}{s^3 + 6s^2 + (11+K)s + (6-K)}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Aplicamos la regla directa:</strong><br/>
+              • Camino directo ($y_d \\to y$): $\\frac{K(s-1)}{(s+1)(s+2)(s+3)}$<br/>
+              • Lazo directo $l(s)$: $\\frac{K(s-1)}{(s+1)(s+2)(s+3)}$
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Simplificación algebraica:</strong> Multiplicamos numerador y denominador por $(s+1)(s+2)(s+3)$ para eliminar fracciones anidadas.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Estado estacionario (Inciso b, $K=3$):</strong> Evaluando en $s=0$:
+              $$y(\\infty) = h_{yy_d}(0) \\cdot 1 = \\frac{3(-1)}{6 - 3} = -1$$
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Fíjate en el signo negativo:</strong> Como la planta tiene un cero en $s=+1$, para $K=3$ la ganancia estática en L.C. es $-1$ (respuesta inversa y salida estacionaria negativa).`;
+          diagramCaption.innerHTML = `<strong class="text-emerald-700">Visualización L.C. (Certamen 2023-1):</strong> Todo el sistema queda encapsulado dentro del recuadro verde. Su denominador es $A_{cl}(s) = s^3 + 6s^2 + (11+K)s + (6-K)$.`;
+        }
+      }
+
+      else if (mode === 'lc-dist') {
+        panelTitle.textContent = 'Lazo Cerrado (L.C.) → Perturbación';
+        panelTag.textContent = 'Rechazo de Perturbación';
+        panelTag.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase bg-purple-100 text-purple-800';
+        formulaCard.className = 'p-4 rounded-xl border-2 border-purple-200 bg-purple-50/60 space-y-2';
+        formulaLabel.className = 'text-xs font-bold uppercase tracking-wider text-purple-800';
+        formulaLabel.textContent = 'F. de T. en Lazo Cerrado respecto a p(s) (con yd(s) = 0)';
+
+        if (isGen) {
+          formulaMain.innerHTML = `$$h_{yp_{lc}}(s) = \\left.\\frac{Y(s)}{P(s)}\\right|_{Y_d(s)=0} = \\frac{h_{yp}(s)}{1 + \\underbrace{h_c(s)\\,h_a(s)\\,h_{yu}(s)\\,h_{st}(s)}_{l(s)}}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Camino directo desde $p(s)$ hasta $y(s)$:</strong> Mira el recuadro punteado morado en el diagrama. Desde $p(s)$ hasta $y(s)$ en línea recta solo está el bloque $h_{yp}(s)$. ¡Ese es tu numerador!
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. ¿Por qué el denominador sigue siendo $1 + l(s)$?</strong> Porque al poner $y_d(s)=0$, la señal $y(s)$ sigue dando la vuelta completa por $h_{st}(s)$, el signo menos, $h_c(s)$, $h_a(s)$ y $h_{yu}(s)$.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Rechazo de perturbaciones:</strong> Si $h_c(s)$ tiene un integrador ($k_i/s$), entonces $l(0) \\to \\infty$ y $h_{yp_{lc}}(0) = 0$ (rechazo perfecto de perturbaciones constantes).
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>Conclusión fundamental:</strong> La estabilidad del sistema <strong>NO depende de dónde entre la señal</strong> ($y_d$ o $p$), porque el denominador $1 + l(s)$ es exactamente el mismo.`;
+          diagramCaption.innerHTML = `<strong class="text-purple-700">Visualización L.C. (Perturbación):</strong> El camino directo (recuadro punteado vertical) solo contiene a $h_{yp}(s)$, mientras el bucle completo sigue siendo $1 + l(s)$.`;
+        } else {
+          formulaMain.innerHTML = `$$h_{yp_{lc}}(s) = \\left.\\frac{Y(s)}{P(s)}\\right|_{Y_d(s)=0} = \\frac{1}{1 + \\frac{K(s-1)}{(s+1)(s+2)(s+3)}} = \\frac{(s+1)(s+2)(s+3)}{s^3 + 6s^2 + (11+K)s + (6-K)}$$`;
+          stepsContainer.innerHTML = `
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>1. Camino directo ($p \\to y$):</strong> En el Certamen 2023-1, la perturbación $p(s)$ entra directo al sumador de salida sin pasar por ningún bloque. Por lo tanto, el numerador es simplemente $1$.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>2. Denominador idéntico:</strong> Sigue siendo $1 + l(s)$. Al multiplicar arriba y abajo por $(s+1)(s+2)(s+3)$, ese polinomio sube al numerador.
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <strong>3. Estado estacionario (Inciso e, $K=3$, $p(t)=u(t)$):</strong>
+              $$y(\\infty) = h_{yp_{lc}}(0) \\cdot 1 = \\frac{(1)(2)(3)}{6 - 3} = \\frac{6}{3} = 2$$
+            </div>
+          `;
+          stabilityBox.innerHTML = `<strong>¡Exactamente como en la Pauta 2023-1 (e)!</strong> Si $K=-6$ (del inciso d), $y(\\infty) = \\frac{6}{6 - (-6)} = \\frac{6}{12} = 0.5$. Y si $K=3$, da $y(\\infty) = 2$.`;
+          diagramCaption.innerHTML = `<strong class="text-purple-700">Visualización L.C. (Certamen 2023-1):</strong> $p(s)$ entra directo a la salida (camino directo = $1$), pero la realimentación sigue cerrando el bucle $1 + l(s)$.`;
+        }
+      }
+
+      renderMath();
+    }
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+      updateUI();
+    });
+  </script>
+</body>
+</html>

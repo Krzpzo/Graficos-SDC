@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apuntes Interactivos - Sistemas de Control (547353)</title>
+  <!-- Librería KaTeX para renderizar ecuaciones LaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1e293b; }
+    h1 { color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px 20px; margin: 16px 0; background: #f8fafc; }
+    a.btn { display: inline-block; margin-top: 8px; padding: 8px 14px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-weight: 500; }
+    a.btn:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h1>Sistemas de Control — Material Interactivo Certamen 2</h1>
+  <p>Ecuación característica del lazo cerrado: $$1 + l(s) = 0$$</p>
+
+  <div class="card">
+    <h3>1. Diagrama de Bloques: Lazo Abierto, $l(s)$ y Lazo Cerrado</h3>
+    <p>Visualización interactiva de $h_{yy_d}(s)$ y rechazo a perturbaciones $p(s)$.</p>
+    <a class="btn" href="lazos.html">Abrir simulador</a>
+  </div>
+
+  <div class="card">
+    <h3>2. Laboratorio de Sensibilidad del Lazo ($S_\alpha^h$)</h3>
+    <p>Efecto de variaciones en la planta ($\Delta k_1$) frente a fallas en el sensor ($\Delta k_{st}$).</p>
+    <a class="btn" href="sensibilidad.html">Abrir simulador</a>
+  </div>
+</body>
+</html>

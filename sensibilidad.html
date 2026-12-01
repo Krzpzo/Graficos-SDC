@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sensibilidad del Lazo — Sistemas de Control UdeC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    @keyframes pulseHalo {
+      0%, 100% {
+        stroke-opacity: 0.9;
+        stroke-width: 3.5;
+      }
+      50% {
+        stroke-opacity: 0.3;
+        stroke-width: 7;
+      }
+    }
+    .halo-pulse {
+      animation: pulseHalo 1.8s ease-in-out infinite;
+    }
+    input[type="range"] {
+      accent-color: #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Encabezado Institucional -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
+          <span>Universidad de Concepción · Depto. de Ingeniería Eléctrica</span>
+          <span>•</span>
+          <span>Cap. 3.2.A — Apuntes Prof. J. Espinoza</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">
+          Laboratorio de Sensibilidad del Lazo ($S_\alpha^{h_{yy_d}}$)
+        </h1>
+      </div>
+
+      <!-- Pestañas de Escenario -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-800 p-1.5 rounded-xl border border-slate-700">
+        <button id="tab-plant" onclick="setScenario('plant')"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-500 text-slate-950 shadow">
+          Escenario A: Variación en la Planta ($\Delta k_1$)
+        </button>
+        <button id="tab-sensor" onclick="setScenario('sensor')"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700">
+          Escenario B: Descalibración del Sensor ($\Delta k_{st}$)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Fila Superior: Diagrama de Bloques (Izquierda) + Controles y Fórmula (Derecha) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Pizarra Diagrama de Bloques SVG (7 cols) -->
+      <section class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+          <div>
+            <h2 id="diagram-heading" class="font-bold text-slate-900 text-base sm:text-lg">
+              Lazo Cerrado (L.C.) vs. Lazo Abierto (L.A.) — Perturbación en Planta
+            </h2>
+            <p class="text-xs text-slate-500">
+              El bloque resaltado sufre una variación paramétrica porcentual en tiempo real.
+            </p>
+          </div>
+          <span id="scenario-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+            Falla inyectada en h_yu(s)
+          </span>
+        </div>
+
+        <!-- SVG del Diagrama de Bloques -->
+        <div class="w-full overflow-hidden rounded-xl bg-slate-50 border border-slate-200 p-2">
+          <svg id="sensitivity-svg" viewBox="0 0 820 330" class="w-full h-auto select-none">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b" />
+              </marker>
+              <pattern id="grid-bg" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.7" />
+              </pattern>
+            </defs>
+            <rect width="820" height="330" fill="url(#grid-bg)" />
+            <g id="svg-dynamic-content"></g>
+          </svg>
+        </div>
+
+        <!-- Leyenda Comparativa L.A. vs L.C. -->
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+            <span class="font-extrabold text-rose-700 block mb-0.5">Referencia en Lazo Abierto (L.A.):</span>
+            Se calibra una pre-ganancia fija $1/k_{1,\text{nom}} = 1$ para que sin fallas entregue $y(\infty)=1$. Al no medir la salida, no corrige desviaciones.
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950">
+            <span class="font-extrabold text-blue-700 block mb-0.5">Sistema en Lazo Cerrado (L.C.):</span>
+            Mide $y_s(s) = h_{st}(s)y(s)$, calcula $e(s) = y_d(s) - y_s(s)$ y ajusta la acción de control mediante $h_c(s) = k_c$.
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de Controles Interactivos y Ecuación de Sensibilidad (5 cols) -->
+      <section class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Parámetros del Experimento</h3>
+            <button onclick="resetControls()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Restablecer valores
+            </button>
+          </div>
+
+          <!-- Slider 1: Ganancia Controlador kc -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="slider-kc" class="text-xs sm:text-sm font-bold text-slate-800">
+                Ganancia del Controlador ($k_c$):
+              </label>
+              <span id="val-kc" class="font-mono-code text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 text-amber-400">
+                5.0
+              </span>
+            </div>
+            <input id="slider-kc" type="range" min="0.5" max="25" step="0.5" value="5" oninput="handleControlChange()"
+              class="w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-medium">
+              <span>0.5 (Baja ganancia)</span>
+              <span>12.5</span>
+              <span>25.0 (Alta ganancia)</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: Variación Porcentual del Parámetro -->
+          <div id="delta-slider-box" class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="label-delta" for="slider-delta" class="text-xs sm:text-sm font-bold text-slate-800">
+                Variación en la Planta ($\Delta k_1 / k_{1,\text{nom}}$):
+              </label>
+              <span id="val-delta" class="font-mono-code text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-700 text-white">
+                -30%
+              </span>
+            </div>
+            <input id="slider-delta" type="range" min="-50" max="50" step="5" value="-30" oninput="handleControlChange()"
+              class="w-full h-2 bg-emerald-200 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-600 font-medium">
+              <span>-50% (Caída severa)</span>
+              <span>0% (Nominal)</span>
+              <span>+50% (Aumento)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta Matemática de Sensibilidad en Tiempo Real -->
+        <div id="math-formula-box" class="p-4 rounded-xl bg-slate-900 text-white space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              Función de Sensibilidad Exacta
+            </span>
+            <span id="math-s0-badge" class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-400">
+              S(0) = 0.222
+            </span>
+          </div>
+          <div id="math-formula-render" class="overflow-x-auto text-sm py-1">
+            <!-- Render KaTeX -->
+          </div>
+          <p id="math-formula-note" class="text-xs text-slate-300 leading-relaxed border-t border-slate-800 pt-2">
+          </p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Fila Inferior: Gráfico Interactivo (Canvas) + Métricas y Conclusión de Certamen -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- Gráfico Interactivo (8 cols) -->
+      <section class="xl:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 id="chart-title" class="font-extrabold text-slate-900 text-base sm:text-lg">
+              Respuesta Temporal y(t) ante Escalón Unitario yd(t) = u(t)
+            </h3>
+            <p id="chart-subtitle" class="text-xs text-slate-500">
+              Compara cuánto se desvía la salida en L.A. (rojo) frente a L.C. (azul) respecto al objetivo nominal.
+            </p>
+          </div>
+
+          <!-- Selector de Vista Gráfica: Tiempo vs Frecuencia -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+            <button id="view-time" onclick="setChartView('time')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+              Tiempo y(t)
+            </button>
+            <button id="view-freq" onclick="setChartView('freq')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              Frecuencia |S(jω)|
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Responsivo -->
+        <div class="relative w-full h-[320px] sm:h-[360px] bg-slate-50 rounded-xl border border-slate-200 p-2">
+          <canvas id="main-chart" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Leyenda dinámica del gráfico -->
+        <div id="chart-legend" class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-semibold pt-1">
+        </div>
+      </section>
+
+      <!-- Tarjetas de Métricas y Pauta UdeC (4 cols) -->
+      <section class="xl:col-span-4 space-y-4">
+        <!-- 3 KPIs numéricos -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Medición en Estado Estacionario (t → ∞)
+          </h4>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">Sensibilidad DC: S(0)</span>
+              <span id="kpi-s0" class="font-mono-code text-lg font-extrabold text-slate-900">0.222</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">Falla Inyectada</span>
+              <span id="kpi-delta" class="font-mono-code text-lg font-extrabold text-amber-600">-30.0%</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-rose-50/80 border border-rose-200 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-rose-900 block">Desviación en Lazo Abierto</span>
+              <span class="text-[11px] text-rose-700">Salida final y_LA(∞)</span>
+            </div>
+            <div class="text-right">
+              <span id="kpi-la-val" class="font-mono-code text-base font-extrabold text-rose-700">0.700</span>
+              <span id="kpi-la-pct" class="block text-[11px] font-bold text-rose-600">(-30.0% error)</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-blue-900 block">Desviación en Lazo Cerrado</span>
+              <span class="text-[11px] text-blue-700">Salida final y_LC(∞)</span>
+            </div>
+            <div class="text-right">
+              <span id="kpi-lc-val" class="font-mono-code text-base font-extrabold text-blue-700">0.778</span>
+              <span id="kpi-lc-pct" class="block text-[11px] font-bold text-blue-600">(-6.7% respecto a nom.)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caja de Conclusión estilo Pauta Certamen -->
+        <div id="exam-conclusion-box" class="rounded-2xl shadow-sm border-2 border-amber-300 bg-amber-50 p-5 space-y-2">
+          <div class="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
+            <span>🎓 Interpretación para el Certamen:</span>
+          </div>
+          <p id="exam-conclusion-text" class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+          </p>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <script>
+    // Estado del simulador
+    const state = {
+      scenario: 'plant', // 'plant' | 'sensor'
+      kc: 5.0,           // Ganancia del controlador
+      deltaPct: -30,     // Variación en % (-50 a +50)
+      chartView: 'time'  // 'time' | 'freq'
+    };
+
+    function renderMath() {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function setScenario(sc) {
+      state.scenario = sc;
+
+      const tabPlant = document.getElementById('tab-plant');
+      const tabSensor = document.getElementById('tab-sensor');
+      const deltaBox = document.getElementById('delta-slider-box');
+      const valDelta = document.getElementById('val-delta');
+      const badge = document.getElementById('scenario-badge');
+
+      if (sc === 'plant') {
+        tabPlant.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-500 text-slate-950 shadow';
+        tabSensor.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700';
+        deltaBox.className = 'p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2';
+        valDelta.className = 'font-mono-code text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-700 text-white';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Falla inyectada en Planta hyu(s)';
+        document.getElementById('label-delta').innerHTML = 'Variación en la Planta ($\\Delta k_1 / k_{1,\\text{nom}}$):';
+        document.getElementById('diagram-heading').textContent = 'Escenario A: Variación en la Ganancia de la Planta (Δk₁)';
+      } else {
+        tabSensor.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-purple-500 text-white shadow';
+        tabPlant.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700';
+        deltaBox.className = 'p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2';
+        valDelta.className = 'font-mono-code text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-purple-700 text-white';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800';
+        badge.textContent = 'Falla inyectada en Sensor hst(s)';
+        document.getElementById('label-delta').innerHTML = 'Descalibración del Sensor ($\\Delta k_{st} / k_{st,\\text{nom}}$):';
+        document.getElementById('diagram-heading').textContent = 'Escenario B: Descalibración del Sensor / Transmisor (Δkst)';
+      }
+
+      updateAll();
+    }
+
+    function setChartView(view) {
+      state.chartView = view;
+      const btnTime = document.getElementById('view-time');
+      const btnFreq = document.getElementById('view-freq');
+
+      if (view === 'time') {
+        btnTime.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        btnFreq.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('chart-title').textContent = 'Respuesta Temporal y(t) ante Escalón Unitario yd(t) = u(t)';
+        document.getElementById('chart-subtitle').textContent = 'Compara cuánto se desvía la salida en L.A. (rojo) frente a L.C. (azul) respecto al objetivo nominal.';
+      } else {
+        btnFreq.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        btnTime.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('chart-title').textContent = 'Magnitud de la Sensibilidad en Frecuencia |S(jω)|';
+        document.getElementById('chart-subtitle').textContent = 'Eje horizontal en frecuencia ω (rad/s, escala log). Observa cómo la robustez depende de la frecuencia.';
+      }
+
+      updateAll();
+    }
+
+    function handleControlChange() {
+      state.kc = parseFloat(document.getElementById('slider-kc').value);
+      state.deltaPct = parseInt(document.getElementById('slider-delta').value, 10);
+      updateAll();
+    }
+
+    function resetControls() {
+      state.kc = 5.0;
+      state.deltaPct = -30;
+      document.getElementById('slider-kc').value = 5;
+      document.getElementById('slider-delta').value = -30;
+      updateAll();
+    }
+
+    // Dibuja el Diagrama de Bloques SVG con valores en vivo
+    function renderBlockDiagram() {
+      const container = document.getElementById('svg-dynamic-content');
+      const deltaFactor = 1 + state.deltaPct / 100;
+      const k1 = state.scenario === 'plant' ? deltaFactor : 1.0;
+      const kst = state.scenario === 'sensor' ? deltaFactor : 1.0;
+      const signStr = state.deltaPct > 0 ? `+${state.deltaPct}%` : `${state.deltaPct}%`;
+
+      const isPlant = state.scenario === 'plant';
+      const plantStroke = isPlant ? '#059669' : '#334155';
+      const sensorStroke = !isPlant ? '#7c3aed' : '#334155';
+
+      container.innerHTML = `
+        <!-- Etiqueta Lazo Cerrado arriba -->
+        <rect x="20" y="14" width="225" height="22" rx="6" fill="#0f172a" />
+        <text x="132" y="29" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800">
+          SISTEMA EN LAZO CERRADO (L.C.)
+        </text>
+
+        <!-- Entrada yd(s) -->
+        <line x1="25" y1="115" x2="112" y2="115" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <text x="58" y="103" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">yd(s) = 1/s</text>
+
+        <!-- Sumador -->
+        <circle cx="130" cy="115" r="18" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+        <text x="120" y="111" font-size="13" font-weight="800" fill="#0f172a">+</text>
+        <text x="135" y="127" font-size="15" font-weight="800" fill="#dc2626">−</text>
+
+        <!-- Sumador -> Controlador -->
+        <line x1="148" y1="115" x2="215" y2="115" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <text x="180" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">e(s)</text>
+
+        <!-- Bloque Controlador hc(s) -->
+        <rect x="220" y="80" width="145" height="70" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.5" />
+        <text x="292" y="108" text-anchor="middle" font-size="14" font-weight="800" fill="#1e3a8a">hc(s) = ${state.kc.toFixed(1)}</text>
+        <text x="292" y="128" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">Controlador Prop.</text>
+
+        <!-- Controlador -> Planta -->
+        <line x1="365" y1="115" x2="445" y2="115" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <text x="405" y="103" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">u(s)</text>
+
+        <!-- Halo pulsante si la falla está en la Planta -->
+        ${isPlant ? `
+          <rect x="443" y="71" width="184" height="88" rx="16" fill="#d1fae5" fill-opacity="0.5" stroke="#059669" class="halo-pulse" />
+          <rect x="462" y="46" width="146" height="22" rx="6" fill="#059669" />
+          <text x="535" y="61" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">
+            VARIACIÓN Δk₁ = ${signStr}
+          </text>
+        ` : ''}
+
+        <!-- Bloque Planta hyu(s) -->
+        <rect x="450" y="78" width="170" height="74" rx="12" fill="#ffffff" stroke="${plantStroke}" stroke-width="2.5" />
+        <text x="535" y="102" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">
+          hyu(s) = ${k1.toFixed(2)} / (s + 1)
+        </text>
+        <text x="535" y="121" text-anchor="middle" font-size="10.5" font-weight="600" fill="${isPlant ? '#047857' : '#64748b'}">
+          Planta (k₁ nom = 1.00)
+        </text>
+        <text x="535" y="138" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">
+          k₁ actual = ${k1.toFixed(2)}
+        </text>
+
+        <!-- Planta -> Salida y(s) -->
+        <line x1="620" y1="115" x2="775" y2="115" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <circle cx="710" cy="115" r="4.5" fill="#1e293b" />
+        <text x="752" y="102" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">y(s)</text>
+
+        <!-- Rama de realimentación -->
+        <polyline points="710,115 710,255 510,255" fill="none" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <polyline points="340,255 130,255 130,136" fill="none" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+        <text x="230" y="243" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">ys(s) = kst · y(s)</text>
+
+        <!-- Halo pulsante si la falla está en el Sensor -->
+        ${!isPlant ? `
+          <rect x="333" y="213" width="184" height="84" rx="16" fill="#f3e8ff" fill-opacity="0.6" stroke="#7c3aed" class="halo-pulse" />
+          <rect x="345" y="299" width="160" height="22" rx="6" fill="#7c3aed" />
+          <text x="425" y="314" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">
+            DESCALIBRACIÓN Δkst = ${signStr}
+          </text>
+        ` : ''}
+
+        <!-- Bloque Sensor / Transmisor hst(s) -->
+        <rect x="340" y="220" width="170" height="70" rx="12" fill="#ffffff" stroke="${sensorStroke}" stroke-width="2.5" />
+        <text x="425" y="246" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">
+          hst(s) = ${kst.toFixed(2)}
+        </text>
+        <text x="425" y="264" text-anchor="middle" font-size="10.5" font-weight="600" fill="${!isPlant ? '#6d28d9' : '#64748b'}">
+          Sensor / Transmisor
+        </text>
+        <text x="425" y="280" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">
+          kst nom = 1.00
+        </text>
+      `;
+    }
+
+    // Dibuja los gráficos en Canvas (Respuesta Temporal o Frecuencia)
+    function renderCanvasChart() {
+      const canvas = document.getElementById('main-chart');
+      const parent = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = parent.getBoundingClientRect();
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const pad = { top: 24, right: 26, bottom: 42, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const deltaFactor = 1 + state.deltaPct / 100;
+      const k1 = state.scenario === 'plant' ? deltaFactor : 1.0;
+      const kst = state.scenario === 'sensor' ? deltaFactor : 1.0;
+      const kc = state.kc;
+
+      if (state.chartView === 'time') {
+        // ==========================================
+        // GRÁFICO 1: RESPUESTA TEMPORAL y(t)
+        // ==========================================
+        // Nominal L.C.: y_nom(t) = (kc / (1 + kc)) * (1 - exp(-(1 + kc)t))
+        // Lazo Abierto con falla: y_LA(t) = k1 * (1 - exp(-t))  (en escenario sensor, L.A. no usa sensor -> queda en 1*(1-exp(-t)))
+        // Lazo Cerrado con falla: h_yyd(s) = (kc*k1) / (s + 1 + kc*k1*kst)
+        //   => y_LC(t) = (kc*k1 / (1 + kc*k1*kst)) * (1 - exp(-(1 + kc*k1*kst)*t))
+
+        const yMax = 1.65;
+        const tMax = 5.0;
+
+        const mapX = t => pad.left + (t / tMax) * plotW;
+        const mapY = y => pad.top + plotH - (y / yMax) * plotH;
+
+        // Grilla horizontal y etiquetas eje Y
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5].forEach(yv => {
+          const py = mapY(yv);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, py);
+          ctx.lineTo(pad.left + plotW, py);
+          ctx.stroke();
+          ctx.fillText(yv.toFixed(2), pad.left - 8, py);
+        });
+
+        // Grilla vertical y etiquetas eje X (tiempo t)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [0, 1, 2, 3, 4, 5].forEach(tv => {
+          const px = mapX(tv);
+          ctx.beginPath();
+          ctx.moveTo(px, pad.top);
+          ctx.lineTo(px, pad.top + plotH);
+          ctx.stroke();
+          ctx.fillText(`${tv} s`, px, pad.top + plotH + 8);
+        });
+
+        // Ejes principales
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+        // Línea de referencia deseada yd(t) = 1.0
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, mapY(1.0));
+        ctx.lineTo(pad.left + plotW, mapY(1.0));
+        ctx.stroke();
+        ctx.restore();
+
+        const steps = 250;
+
+        // 1) Curva Nominal en Lazo Cerrado (sin falla: k1=1, kst=1)
+        const gainNomLC = kc / (1 + kc);
+        const poleNomLC = 1 + kc;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * tMax;
+          const y = gainNomLC * (1 - Math.exp(-poleNomLC * t));
+          if (i === 0) ctx.moveTo(mapX(t), mapY(y));
+          else ctx.lineTo(mapX(t), mapY(y));
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2) Curva Lazo Abierto (L.A.) con falla
+        // En escenario A, L.A. tiene ganancia k1. En escenario B, L.A. no usa sensor así que sigue en 1.0.
+        const gainLA = state.scenario === 'plant' ? k1 : 1.0;
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * tMax;
+          const y = gainLA * (1 - Math.exp(-1.0 * t));
+          if (i === 0) ctx.moveTo(mapX(t), mapY(y));
+          else ctx.lineTo(mapX(t), mapY(y));
+        }
+        ctx.stroke();
+
+        // 3) Curva Lazo Cerrado (L.C.) con falla
+        const poleLC = 1 + kc * k1 * kst;
+        const gainLC = (kc * k1) / poleLC;
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * tMax;
+          const y = gainLC * (1 - Math.exp(-poleLC * t));
+          if (i === 0) ctx.moveTo(mapX(t), mapY(y));
+          else ctx.lineTo(mapX(t), mapY(y));
+        }
+        ctx.stroke();
+
+        // Etiquetas de ejes
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Tiempo t (segundos)', pad.left + plotW / 2, H - 10);
+
+        document.getElementById('chart-legend').innerHTML = `
+          <span class="flex items-center gap-1.5 text-slate-700">
+            <span class="inline-block w-5 border-t-2 border-dashed border-slate-600"></span> L.C. Nominal (sin falla)
+          </span>
+          <span class="flex items-center gap-1.5 text-rose-700">
+            <span class="inline-block w-5 h-0.5 bg-rose-600"></span> Lazo Abierto (L.A.)
+          </span>
+          <span class="flex items-center gap-1.5 text-blue-700">
+            <span class="inline-block w-5 h-1 bg-blue-600 rounded"></span> Lazo Cerrado (L.C.) con falla
+          </span>
+        `;
+      } else {
+        // ==========================================
+        // GRÁFICO 2: MAGNITUD DE SENSIBILIDAD |S(jω)|
+        // ==========================================
+        // l(jω) = (kc * k1 * kst) / (jω + 1)
+        // Escenario A (Planta): |S(jω)| = |1 / (1 + l(jω))| = sqrt((1 + ω^2) / ((1 + L0)^2 + ω^2))
+        // Escenario B (Sensor): |S(jω)| = |-l(jω) / (1 + l(jω))| = L0 / sqrt((1 + L0)^2 + ω^2)
+        // donde L0 = kc * k1 * kst
+
+        const L0 = kc * k1 * kst;
+        const logMin = -2; // ω = 0.01 rad/s
+        const logMax = 2;  // ω = 100 rad/s
+        const yMax = 1.2;
+
+        const mapX = logW => pad.left + ((logW - logMin) / (logMax - logMin)) * plotW;
+        const mapY = mag => pad.top + plotH - (mag / yMax) * plotH;
+
+        // Grilla Y
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(mv => {
+          const py = mapY(mv);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, py);
+          ctx.lineTo(pad.left + plotW, py);
+          ctx.stroke();
+          ctx.fillText(mv.toFixed(1), pad.left - 8, py);
+        });
+
+        // Grilla X (décadas de ω)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [
+          { lw: -2, label: '0.01' },
+          { lw: -1, label: '0.1' },
+          { lw: 0, label: '1' },
+          { lw: 1, label: '10' },
+          { lw: 2, label: '100' }
+        ].forEach(item => {
+          const px = mapX(item.lw);
+          ctx.beginPath();
+          ctx.moveTo(px, pad.top);
+          ctx.lineTo(px, pad.top + plotH);
+          ctx.stroke();
+          ctx.fillText(item.label, px, pad.top + plotH + 8);
+        });
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+        // Línea de referencia |S| = 1.0 (Sensibilidad de Lazo Abierto)
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, mapY(1.0));
+        ctx.lineTo(pad.left + plotW, mapY(1.0));
+        ctx.stroke();
+        ctx.restore();
+
+        // Curva |S(jω)|
+        const steps = 250;
+        ctx.strokeStyle = state.scenario === 'plant' ? '#059669' : '#7c3aed';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const lw = logMin + (i / steps) * (logMax - logMin);
+          const w = Math.pow(10, lw);
+          const denom = Math.sqrt(Math.pow(1 + L0, 2) + w * w);
+          const mag = state.scenario === 'plant'
+            ? Math.sqrt(1 + w * w) / denom
+            : L0 / denom;
+
+          if (i === 0) ctx.moveTo(mapX(lw), mapY(mag));
+          else ctx.lineTo(mapX(lw), mapY(mag));
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Frecuencia angular ω (rad/s — escala logarítmica)', pad.left + plotW / 2, H - 10);
+
+        document.getElementById('chart-legend').innerHTML = `
+          <span class="flex items-center gap-1.5 text-rose-700">
+            <span class="inline-block w-5 border-t-2 border-dashed border-rose-600"></span> Lazo Abierto |S| = 1.0 (100% vulnerable)
+          </span>
+          <span class="flex items-center gap-1.5 ${state.scenario === 'plant' ? 'text-emerald-700' : 'text-purple-700'}">
+            <span class="inline-block w-5 h-1 ${state.scenario === 'plant' ? 'bg-emerald-600' : 'bg-purple-600'} rounded"></span>
+            Magnitud |S(jω)| en Lazo Cerrado
+          </span>
+        `;
+      }
+    }
+
+    // Actualiza KPIs, textos matemáticos y conclusiones
+    function updateAll() {
+      document.getElementById('val-kc').textContent = state.kc.toFixed(1);
+      const signStr = state.deltaPct > 0 ? `+${state.deltaPct}%` : `${state.deltaPct}%`;
+      document.getElementById('val-delta').textContent = signStr;
+
+      const deltaFactor = 1 + state.deltaPct / 100;
+      const k1 = state.scenario === 'plant' ? deltaFactor : 1.0;
+      const kst = state.scenario === 'sensor' ? deltaFactor : 1.0;
+      const kc = state.kc;
+
+      // Valores finales t -> inf
+      const yNomLC = kc / (1 + kc);
+      const yLA = state.scenario === 'plant' ? k1 : 1.0;
+      const yLC = (kc * k1) / (1 + kc * k1 * kst);
+
+      // Sensibilidad DC S(0)
+      const L0 = kc * k1 * kst;
+      const s0 = state.scenario === 'plant'
+        ? 1 / (1 + L0)
+        : -L0 / (1 + L0);
+
+      // Porcentajes de desviación reales respecto al nominal
+      const devLAPct = ((yLA - 1.0) / 1.0) * 100;
+      const devLCPct = ((yLC - yNomLC) / yNomLC) * 100;
+
+      // Actualizar KPIs
+      document.getElementById('kpi-s0').textContent = s0.toFixed(3);
+      document.getElementById('kpi-delta').textContent = `${state.deltaPct > 0 ? '+' : ''}${state.deltaPct.toFixed(1)}%`;
+
+      document.getElementById('kpi-la-val').textContent = yLA.toFixed(3);
+      document.getElementById('kpi-la-pct').textContent = state.scenario === 'plant'
+        ? `(${devLAPct > 0 ? '+' : ''}${devLAPct.toFixed(1)}% desvío)`
+        : `(No usa sensor)`;
+
+      document.getElementById('kpi-lc-val').textContent = yLC.toFixed(3);
+      document.getElementById('kpi-lc-pct').textContent = `(${devLCPct > 0 ? '+' : ''}${devLCPct.toFixed(1)}% vs nominal)`;
+
+      // Actualizar Tarjeta Matemática
+      const formulaRender = document.getElementById('math-formula-render');
+      const formulaNote = document.getElementById('math-formula-note');
+      const s0Badge = document.getElementById('math-s0-badge');
+
+      if (state.scenario === 'plant') {
+        s0Badge.className = 'font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700';
+        s0Badge.textContent = `S(0) = ${s0.toFixed(3)}`;
+        formulaRender.innerHTML = `
+          $$S_{k_1}^{h_{yy_d}}(s) = \\frac{1}{1 + l(s)} = \\frac{s + 1}{s + 1 + k_c k_1 k_{st}}$$
+        `;
+        formulaNote.innerHTML = `En estado estacionario ($s=0$): $S(0) = \\frac{1}{1 + (${kc.toFixed(1)})(${k1.toFixed(2)})(${kst.toFixed(2)})} = ${s0.toFixed(3)}$. Mientras más alto sea $k_c$, más cercano a $0$ es $S(0)$.`;
+      } else {
+        s0Badge.className = 'font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700';
+        s0Badge.textContent = `S(0) = ${s0.toFixed(3)}`;
+        formulaRender.innerHTML = `
+          $$S_{k_{st}}^{h_{yy_d}}(s) = \\frac{-l(s)}{1 + l(s)} = \\frac{-k_c k_1 k_{st}}{s + 1 + k_c k_1 k_{st}}$$
+        `;
+        formulaNote.innerHTML = `En estado estacionario ($s=0$): $S(0) = \\frac{-(${L0.toFixed(2)})}{1 + ${L0.toFixed(2)}} = ${s0.toFixed(3)}$. Si $k_c \\to \\infty$, entonces $S(0) \\to -1$ (vulnerabilidad total).`;
+      }
+
+      // Actualizar Conclusión de Certamen
+      const conclusionEl = document.getElementById('exam-conclusion-text');
+      if (state.deltaPct === 0) {
+        conclusionEl.innerHTML = `Con <strong>0% de variación</strong>, tanto el sistema nominal como el perturbado coinciden exactamente. Mueve el deslizador de variación a <strong>-30%</strong> o <strong>+40%</strong> para observar cómo actúa el lazo cerrado.`;
+      } else if (state.scenario === 'plant') {
+        const reductionRatio = Math.abs(devLCPct) > 0.01 ? (Math.abs(state.deltaPct) / Math.abs(devLCPct)).toFixed(1) : '∞';
+        conclusionEl.innerHTML = `La ganancia de la planta cambió un <strong>${signStr}</strong>. En <strong>Lazo Abierto</strong> la salida sufrió el <strong>${signStr}</strong> completo, pero en <strong>Lazo Cerrado</strong> (con $k_c = ${kc.toFixed(1)}$) la salida solo se desvió un <strong>${devLCPct > 0 ? '+' : ''}${devLCPct.toFixed(1)}%</strong> respecto a su valor nominal (<strong>${reductionRatio} veces más robusto</strong>). ${kc >= 12 ? '¡Excelente! Al subir $k_c$, la curva azul casi ni se mueve.' : 'Prueba subir $k_c$ hacia 20 para ver cómo $S(0) \\to 0$.'}`;
+      } else {
+        conclusionEl.innerHTML = `<strong>¡Cuidado con la trampa del sensor!</strong> El sensor se descalibró un <strong>${signStr}</strong>. Como $S_{k_{st}}^{h_{yy_d}}(0) = ${s0.toFixed(3)}$, el controlador cree que la salida real es $k_{st} y(t)$ y ajusta la planta hasta forzar $y(\\infty) \\approx 1/k_{st}$. Al subir $k_c$, el error <strong>NO se corrige</strong>; por eso en ingeniería se exige alta precisión en los sensores.`;
+      }
+
+      renderBlockDiagram();
+      renderCanvasChart();
+      renderMath();
+    }
+
+    window.addEventListener('resize', renderCanvasChart);
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAll();
+    });
+  </script>
+</body>
+</html>
