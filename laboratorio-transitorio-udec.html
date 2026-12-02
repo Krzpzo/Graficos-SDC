@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Interactivo: Régimen Transitorio, Polos Dominantes y Ceros — UdeC</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX desde jsDelivr CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.2rem 0;
+      margin: 0.25rem 0;
+    }
+    .tab-btn-active {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .tab-btn-inactive {
+      background-color: #1e293b;
+      color: #cbd5e1;
+    }
+    .tab-btn-inactive:hover {
+      background-color: #334155;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       ENCABEZADO INSTITUCIONAL Y BARRA DE NAVEGACIÓN DE 3 PESTAÑAS
+       ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <a href="index.html"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition normal-case">
+              ← Índice
+            </a>
+            <span>Universidad de Concepción · Depto. Ing. Eléctrica</span>
+            <span>•</span>
+            <span>Sistemas de Control (547353)</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight mt-1">
+            Laboratorio Interactivo: Régimen Transitorio, Polos Dominantes y Ceros
+          </h1>
+        </div>
+        <div class="text-xs text-slate-400 bg-slate-800/80 border border-slate-700 px-3 py-2 rounded-xl self-start md:self-auto">
+          <span class="font-bold text-slate-200 block">Módulo 3 · Capítulo 4</span>
+          Simulación RK4 en tiempo real + Plano $s$
+        </div>
+      </div>
+
+      <!-- Barra de 3 Pestañas -->
+      <nav class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1" role="tablist">
+        <button id="tab-btn-1" onclick="switchTab(1)" role="tab" aria-selected="true"
+          class="tab-btn-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-left sm:text-center flex items-center justify-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/20 text-[11px] font-extrabold flex items-center justify-center">1</span>
+          <span>2do Orden + Cero (SPI / SPD)</span>
+        </button>
+        <button id="tab-btn-2" onclick="switchTab(2)" role="tab" aria-selected="false"
+          class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-left sm:text-center flex items-center justify-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/10 text-[11px] font-extrabold flex items-center justify-center">2</span>
+          <span>Polos Dominantes (Regla $5\zeta\omega_n$)</span>
+        </button>
+        <button id="tab-btn-3" onclick="switchTab(3)" role="tab" aria-selected="false"
+          class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-left sm:text-center flex items-center justify-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-white/10 text-[11px] font-extrabold flex items-center justify-center">3</span>
+          <span>Respuesta Inversa (2 en Paralelo)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENEDOR PRINCIPAL DE PESTAÑAS
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================
+         PESTAÑA 1: 2DO ORDEN + CERO (SPI / SPD)
+         =================================================================== -->
+    <section id="tab-panel-1" class="space-y-5">
+
+      <!-- Barra de Controles y Ecuación Dinámica -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Modelo en Lazo Cerrado (Ganancia Estática Unitaria)</span>
+            <div id="t1-formula" class="text-slate-900 mt-1">
+              $$h_{yy_d}(s) = \frac{\omega_n^2 \left(1 - \frac{s}{z_0}\right)}{s^2 + 2\zeta\omega_n s + \omega_n^2}$$
+            </div>
+          </div>
+          <!-- Presets rápidos -->
+          <div class="flex flex-wrap gap-1.5 lg:max-w-xl lg:justify-end">
+            <button onclick="applyT1Preset('pure')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+              1. 2do Orden Puro
+            </button>
+            <button onclick="applyT1Preset('spi-near')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              2. Cero SPI cercano ($z_0=-1.5$)
+            </button>
+            <button onclick="applyT1Preset('spi-far')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+              3. Cero SPI lejano ($z_0=-10$)
+            </button>
+            <button onclick="applyT1Preset('spd')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition">
+              4. Cero SPD ($z_0=+2.0$, Inversa)
+            </button>
+            <button onclick="applyT1Preset('c2025')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition">
+              5. Certamen 2025-2 PI
+            </button>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Zeta -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="t1-zeta" class="text-slate-700">Amortiguamiento ($\zeta$):</label>
+              <span id="t1-zeta-val" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-sky-300">0.50</span>
+            </div>
+            <input id="t1-zeta" type="range" min="0.15" max="1.20" step="0.01" value="0.50" oninput="updateTab1()" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>0.15 (Oscilatorio)</span><span>0.707</span><span>1.20 (Sobreamort.)</span>
+            </div>
+          </div>
+
+          <!-- wn -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="t1-wn" class="text-slate-700">Frecuencia natural ($\omega_n$):</label>
+              <span id="t1-wn-val" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-sky-300">2.0 rad/s</span>
+            </div>
+            <input id="t1-wn" type="range" min="0.5" max="5.0" step="0.1" value="2.0" oninput="updateTab1()" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>0.5</span><span>2.5</span><span>5.0 rad/s</span>
+            </div>
+          </div>
+
+          <!-- Cero adicional -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-slate-800">
+                <input id="t1-zero-active" type="checkbox" checked onchange="updateTab1()" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" />
+                <span>Activar cero ($z_0$):</span>
+              </label>
+              <span id="t1-z0-val" class="font-mono-num px-2 py-0.5 rounded bg-emerald-700 text-white">-2.0</span>
+            </div>
+            <input id="t1-z0" type="range" min="-12.0" max="8.0" step="0.1" value="-2.0" oninput="onT1Z0Input(this.value)" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>-12.0 (SPI)</span><span class="text-slate-400">±0.2</span><span class="text-rose-600 font-bold">+8.0 (SPD)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dos Columnas: Plano s (Izquierda) + Respuesta Temporal (Derecha) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Plano Complejo $s$ (Polos y Cero)</h2>
+            <div class="flex items-center gap-2.5 text-[11px] font-bold text-slate-600">
+              <span class="text-blue-700">× Polos</span>
+              <span class="text-emerald-600">○ SPI</span>
+              <span class="text-rose-600">○ SPD</span>
+            </div>
+          </div>
+          <div class="w-full h-[310px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="t1-canvas-s" class="w-full h-full block"></canvas>
+          </div>
+          <p id="t1-poles-text" class="text-xs font-mono-num text-slate-600 text-center bg-slate-50 py-1.5 rounded-lg border border-slate-200"></p>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Respuesta al Escalón Unitario $y(t)$</h2>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1 text-slate-500"><span class="inline-block w-4 border-t-2 border-dashed border-slate-400"></span> 2do Orden Puro</span>
+              <span id="t1-legend-cur" class="flex items-center gap-1 text-blue-700"><span class="inline-block w-4 h-0.5 bg-blue-600"></span> Con Cero $z_0$</span>
+              <span class="flex items-center gap-1 text-emerald-700"><span class="inline-block w-3 h-2.5 bg-emerald-200/70 border border-emerald-400 rounded-sm"></span> Banda ±5%</span>
+            </div>
+          </div>
+          <div class="w-full h-[310px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="t1-canvas-time" class="w-full h-full block"></canvas>
+          </div>
+          <div id="t1-warning-box" class="p-3 rounded-xl text-xs leading-relaxed border"></div>
+        </div>
+      </div>
+
+      <!-- Panel Inferior de Métricas Comparativas -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+          Comparación en Tiempo Real: Fórmulas Teóricas (2do Orden sin Cero) vs. Simulación Real
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700">
+                <th class="p-2.5 rounded-tl-lg font-bold">Métrica Dinámica</th>
+                <th class="p-2.5 font-bold">Teórico (2do Orden Puro sin Cero)</th>
+                <th class="p-2.5 font-bold">Simulación Real (Sistema Actual)</th>
+                <th class="p-2.5 rounded-tr-lg font-bold">Desviación / Efecto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 font-mono-num">
+              <tr>
+                <td class="p-2.5 font-sans font-bold text-slate-800">Sobrepaso Máximo ($\%S.P.$)</td>
+                <td id="m-sp-theo" class="p-2.5 text-slate-600">16.3%</td>
+                <td id="m-sp-real" class="p-2.5 font-extrabold text-blue-700">30.8%</td>
+                <td id="m-sp-diff" class="p-2.5 font-sans text-xs"></td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-sans font-bold text-slate-800">Sobrepaso Negativo (Undershoot)</td>
+                <td class="p-2.5 text-slate-600">0.0%</td>
+                <td id="m-us-real" class="p-2.5 font-extrabold text-slate-800">0.0%</td>
+                <td id="m-us-diff" class="p-2.5 font-sans text-xs"></td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-sans font-bold text-slate-800">Tiempo de Estab. $t_s$ (Banda 5%)</td>
+                <td id="m-ts5-theo" class="p-2.5 text-slate-600">3.00 s</td>
+                <td id="m-ts5-real" class="p-2.5 font-extrabold text-slate-900">2.85 s</td>
+                <td id="m-ts5-diff" class="p-2.5 font-sans text-xs text-slate-600">Fórmula: $3 / (\zeta\omega_n)$</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-sans font-bold text-slate-800">Tiempo de Estab. $t_s$ (Banda 2%)</td>
+                <td id="m-ts2-theo" class="p-2.5 text-slate-600">4.00 s</td>
+                <td id="m-ts2-real" class="p-2.5 font-extrabold text-slate-900">3.90 s</td>
+                <td id="m-ts2-diff" class="p-2.5 font-sans text-xs text-slate-600">Fórmula: $4 / (\zeta\omega_n)$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         PESTAÑA 2: POLOS DOMINANTES (REGLA 5*ZETA*WN)
+         =================================================================== -->
+    <section id="tab-panel-2" class="hidden space-y-5">
+
+      <!-- Controles y Fórmula -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Sistema de 3er Orden con Ganancia Estática Unitaria</span>
+            <div class="text-slate-900 mt-1">
+              $$h_{yy_d}(s) = \frac{\omega_n^2 \, p_3}{(s + p_3)\left(s^2 + 2\zeta\omega_n s + \omega_n^2\right)}$$
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="applyT2Preset('c2025')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              Ejemplo Certamen 2025-2 ($p_3 = 6$)
+            </button>
+            <button onclick="applyT2Preset('near')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition">
+              Polo cercano ($p_3 = 1.5$, NO dominante)
+            </button>
+            <button onclick="applyT2Preset('limit')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition">
+              Límite exacto ($p_3 = 5\zeta\omega_n$)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="t2-zeta" class="text-slate-700">Amortiguamiento ($\zeta$):</label>
+              <span id="t2-zeta-val" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-sky-300">0.50</span>
+            </div>
+            <input id="t2-zeta" type="range" min="0.20" max="0.90" step="0.01" value="0.50" oninput="updateTab2()" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>0.20</span><span>0.50</span><span>0.90</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="t2-wn" class="text-slate-700">Frecuencia natural ($\omega_n$):</label>
+              <span id="t2-wn-val" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-sky-300">2.0 rad/s</span>
+            </div>
+            <input id="t2-wn" type="range" min="1.0" max="4.0" step="0.1" value="2.0" oninput="updateTab2()" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>1.0</span><span>2.0</span><span>4.0 rad/s</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <label for="t2-p3" class="text-slate-700">3er Polo Real ($s = -p_3$):</label>
+              <span id="t2-p3-val" class="font-mono-num px-2 py-0.5 rounded bg-emerald-700 text-white">-6.0</span>
+            </div>
+            <input id="t2-p3" type="range" min="0.5" max="15.0" step="0.1" value="6.0" oninput="updateTab2()" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-num">
+              <span>0.5 (Muy lento)</span><span>5.0</span><span>15.0 (Muy rápido)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráficos Tab 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Plano $s$ y Frontera $5\zeta\omega_n$</h2>
+            <span id="t2-limit-badge" class="text-[11px] font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              -5ζωn = -5.00
+            </span>
+          </div>
+          <div class="w-full h-[310px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="t2-canvas-s" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Aproximación 2do Orden vs. Exacta 3er Orden</h2>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1 text-slate-500"><span class="inline-block w-4 border-t-2 border-dashed border-slate-500"></span> Aprox. 2do Orden</span>
+              <span class="flex items-center gap-1 text-blue-700"><span class="inline-block w-4 h-0.5 bg-blue-600"></span> Exacta 3er Orden</span>
+            </div>
+          </div>
+          <div class="w-full h-[310px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="t2-canvas-time" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Veredicto en Vivo Tab 2 -->
+      <div id="t2-verdict-box" class="rounded-2xl shadow-sm border-2 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider opacity-75 block">Razón de Dominancia $p_3 / (\zeta\omega_n)$</span>
+          <span id="t2-ratio-val" class="font-mono-num text-2xl font-extrabold">6.00×</span>
+        </div>
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider opacity-75 block">Error Máximo $|y_{3°}(t) - y_{2°}(t)|$</span>
+          <span id="t2-maxerr-val" class="font-mono-num text-2xl font-extrabold">0.045</span>
+        </div>
+        <div id="t2-verdict-text" class="text-xs sm:text-sm font-semibold leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         PESTAÑA 3: RESPUESTA INVERSA (2 SISTEMAS EN PARALELO)
+         =================================================================== -->
+    <section id="tab-panel-3" class="hidden space-y-5">
+
+      <!-- Controles y Fórmula -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Certamen 2025-2, Problema III.a — Sistemas en Paralelo</span>
+            <div class="text-slate-900 mt-1">
+              $$h(s) = \frac{k_1}{\tau_1 s + 1} - \frac{k_2}{\tau_2 s + 1} = \frac{(k_1\tau_2 - k_2\tau_1)s + (k_1 - k_2)}{(\tau_1 s + 1)(\tau_2 s + 1)}$$
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="applyT3Preset('inverse')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition">
+              Con Respuesta Inversa ($k_1=3, \tau_1=3, k_2=2, \tau_2=0.5$)
+            </button>
+            <button onclick="applyT3Preset('normal')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              Sin Respuesta Inversa ($\tau_1=1, \tau_2=3$)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <label for="t3-k1" class="text-emerald-900">Ganancia $k_1$ (+):</label>
+              <span id="t3-k1-val" class="font-mono-num text-emerald-800">3.0</span>
+            </div>
+            <input id="t3-k1" type="range" min="0.5" max="5.0" step="0.1" value="3.0" oninput="updateTab3()" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <label for="t3-tau1" class="text-emerald-900">Cte. tiempo $\tau_1$:</label>
+              <span id="t3-tau1-val" class="font-mono-num text-emerald-800">3.0 s</span>
+            </div>
+            <input id="t3-tau1" type="range" min="0.5" max="5.0" step="0.1" value="3.0" oninput="updateTab3()" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200 space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <label for="t3-k2" class="text-orange-900">Ganancia $k_2$ (−):</label>
+              <span id="t3-k2-val" class="font-mono-num text-orange-800">2.0</span>
+            </div>
+            <input id="t3-k2" type="range" min="0.5" max="5.0" step="0.1" value="2.0" oninput="updateTab3()" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200 space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <label for="t3-tau2" class="text-orange-900">Cte. tiempo $\tau_2$:</label>
+              <span id="t3-tau2-val" class="font-mono-num text-orange-800">0.5 s</span>
+            </div>
+            <input id="t3-tau2" type="range" min="0.2" max="5.0" step="0.1" value="0.5" oninput="updateTab3()" class="w-full cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico Temporal + Diagnóstico Matemático -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Superposición Temporal: $y(t) = y_1(t) - y_2(t)$</h2>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1 text-emerald-700"><span class="inline-block w-4 border-t-2 border-dashed border-emerald-600"></span> $y_1(t)$ (+)</span>
+              <span class="flex items-center gap-1 text-orange-600"><span class="inline-block w-4 border-t-2 border-dashed border-orange-500"></span> $-y_2(t)$ (−)</span>
+              <span class="flex items-center gap-1 text-blue-700"><span class="inline-block w-4 h-1 bg-blue-600 rounded"></span> Salida Total $y(t)$</span>
+            </div>
+          </div>
+          <div class="w-full h-[340px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="t3-canvas-time" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Panel de Diagnóstico Matemático -->
+        <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">
+            Diagnóstico Matemático en Vivo
+          </h3>
+
+          <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400 block">Ubicación del Cero $z_0$</span>
+            <div id="t3-z0-display" class="font-mono-num text-xl font-extrabold text-amber-300">z₀ = +0.222</div>
+            <span class="text-[11px] text-slate-400">Fórmula: $z_0 = -\dfrac{k_1 - k_2}{k_1\tau_2 - k_2\tau_1}$</span>
+          </div>
+
+          <!-- Checks de las 2 condiciones de certamen -->
+          <div class="space-y-2.5 text-xs">
+            <div id="t3-cond1" class="p-3 rounded-xl border flex items-start gap-2.5"></div>
+            <div id="t3-cond2" class="p-3 rounded-xl border flex items-start gap-2.5"></div>
+          </div>
+
+          <div id="t3-summary-box" class="p-3.5 rounded-xl border-2 text-xs leading-relaxed font-semibold"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y NAVEGACIÓN DE PESTAÑAS
+    // =========================================================================
+    let activeTab = 1;
+
+    function switchTab(tabNum) {
+      activeTab = tabNum;
+      [1, 2, 3].forEach(n => {
+        const panel = document.getElementById(`tab-panel-${n}`);
+        const btn = document.getElementById(`tab-btn-${n}`);
+        if (n === tabNum) {
+          panel.classList.remove('hidden');
+          btn.className = 'tab-btn-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-left sm:text-center flex items-center justify-center gap-2';
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tab-btn-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-left sm:text-center flex items-center justify-center gap-2';
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+      // Redibujar inmediatamente la pestaña visible para ajustar dimensiones del canvas
+      requestAnimationFrame(() => {
+        if (tabNum === 1) updateTab1();
+        if (tabNum === 2) updateTab2();
+        if (tabNum === 3) updateTab3();
+      });
+    }
+
+    function renderMathInTarget(target) {
+      if (window.renderMathInElement) {
+        renderMathInElement(target, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function setupCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: 2DO ORDEN + CERO (SPI / SPD)
+    // =========================================================================
+    function onT1Z0Input(rawVal) {
+      let v = parseFloat(rawVal);
+      if (Math.abs(v) < 0.2) {
+        v = v >= 0 ? 0.2 : -0.2;
+        document.getElementById('t1-z0').value = v;
+      }
+      updateTab1();
+    }
+
+    function applyT1Preset(name) {
+      const elZeta = document.getElementById('t1-zeta');
+      const elWn = document.getElementById('t1-wn');
+      const elAct = document.getElementById('t1-zero-active');
+      const elZ0 = document.getElementById('t1-z0');
+
+      if (name === 'pure') {
+        elZeta.value = 0.50; elWn.value = 2.0; elAct.checked = false;
+      } else if (name === 'spi-near') {
+        elZeta.value = 0.50; elWn.value = 2.0; elAct.checked = true; elZ0.value = -1.5;
+      } else if (name === 'spi-far') {
+        elZeta.value = 0.50; elWn.value = 2.0; elAct.checked = true; elZ0.value = -10.0;
+      } else if (name === 'spd') {
+        elZeta.value = 0.50; elWn.value = 2.0; elAct.checked = true; elZ0.value = 2.0;
+      } else if (name === 'c2025') {
+        elZeta.value = 0.71; elWn.value = 2.0; elAct.checked = true; elZ0.value = -1.5;
+      }
+      updateTab1();
+    }
+
+    /**
+     * Integra con RK4 el sistema de 2do orden puro:
+     *   x1' = x2
+     *   x2' = -wn^2 * x1 - 2*zeta*wn * x2 + wn^2
+     * Entonces y_puro(t) = x1(t), y_cero(t) = x1(t) - (1/z0)*x2(t)
+     */
+    function simulateTab1(zeta, wn, zeroActive, z0, tMax = 10, dt = 0.005) {
+      const steps = Math.round(tMax / dt);
+      const tArr = new Array(steps + 1);
+      const yPure = new Array(steps + 1);
+      const yCur = new Array(steps + 1);
+
+      let x1 = 0, x2 = 0;
+      const wn2 = wn * wn;
+      const twoZetaWn = 2 * zeta * wn;
+
+      function deriv(s1, s2) {
+        return [s2, -wn2 * s1 - twoZetaWn * s2 + wn2];
+      }
+
+      for (let i = 0; i <= steps; i++) {
+        tArr[i] = i * dt;
+        yPure[i] = x1;
+        yCur[i] = zeroActive ? (x1 - (1 / z0) * x2) : x1;
+
+        if (i < steps) {
+          const k1 = deriv(x1, x2);
+          const k2 = deriv(x1 + 0.5 * dt * k1[0], x2 + 0.5 * dt * k1[1]);
+          const k3 = deriv(x1 + 0.5 * dt * k2[0], x2 + 0.5 * dt * k2[1]);
+          const k4 = deriv(x1 + dt * k3[0], x2 + dt * k3[1]);
+
+          x1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          x2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        }
+      }
+      return { t: tArr, yPure, yCur };
+    }
+
+    function computeSettlingTime(tArr, yArr, band) {
+      // Último instante en que |y(t) - 1| > band
+      for (let i = yArr.length - 1; i >= 0; i--) {
+        if (Math.abs(yArr[i] - 1.0) > band) {
+          return i < yArr.length - 1 ? tArr[i + 1] : tArr[i];
+        }
+      }
+      return 0;
+    }
+
+    function updateTab1() {
+      const zeta = parseFloat(document.getElementById('t1-zeta').value);
+      const wn = parseFloat(document.getElementById('t1-wn').value);
+      const zeroActive = document.getElementById('t1-zero-active').checked;
+      let z0 = parseFloat(document.getElementById('t1-z0').value);
+      if (Math.abs(z0) < 0.2) z0 = z0 >= 0 ? 0.2 : -0.2;
+
+      document.getElementById('t1-zeta-val').textContent = zeta.toFixed(2);
+      document.getElementById('t1-wn-val').textContent = `${wn.toFixed(1)} rad/s`;
+
+      const z0Badge = document.getElementById('t1-z0-val');
+      const z0Slider = document.getElementById('t1-z0');
+      z0Slider.disabled = !zeroActive;
+      z0Slider.style.opacity = zeroActive ? '1' : '0.4';
+
+      if (!zeroActive) {
+        z0Badge.textContent = 'Desactivado';
+        z0Badge.className = 'font-mono-num px-2 py-0.5 rounded bg-slate-400 text-white';
+      } else if (z0 < 0) {
+        z0Badge.textContent = `${z0.toFixed(1)} (SPI)`;
+        z0Badge.className = 'font-mono-num px-2 py-0.5 rounded bg-emerald-700 text-white';
+      } else {
+        z0Badge.textContent = `+${z0.toFixed(1)} (SPD)`;
+        z0Badge.className = 'font-mono-num px-2 py-0.5 rounded bg-rose-600 text-white';
+      }
+
+      // Polos del sistema de 2do orden
+      let poles = [];
+      const sigma = zeta * wn;
+      if (zeta < 1) {
+        const wd = wn * Math.sqrt(1 - zeta * zeta);
+        poles = [{ re: -sigma, im: wd }, { re: -sigma, im: -wd }];
+        document.getElementById('t1-poles-text').textContent = `Polos: s₁,₂ = -${sigma.toFixed(2)} ± ${wd.toFixed(2)}j`;
+      } else {
+        const disc = wn * Math.sqrt(zeta * zeta - 1);
+        poles = [{ re: -sigma + disc, im: 0 }, { re: -sigma - disc, im: 0 }];
+        document.getElementById('t1-poles-text').textContent = `Polos reales: s₁ = ${(-sigma + disc).toFixed(2)}, s₂ = ${(-sigma - disc).toFixed(2)}`;
+      }
+
+      // Tiempo máximo adaptativo para ver bien el asentamiento
+      const tMax = Math.max(6, Math.min(18, Math.ceil(6.5 / Math.max(0.3, sigma))));
+      const sim = simulateTab1(zeta, wn, zeroActive, z0, tMax, 0.005);
+
+      // Métricas reales simuladas
+      let maxVal = -Infinity, tMaxVal = 0;
+      let minVal = Infinity, tMinVal = 0;
+      for (let i = 0; i < sim.yCur.length; i++) {
+        if (sim.yCur[i] > maxVal) { maxVal = sim.yCur[i]; tMaxVal = sim.t[i]; }
+        if (sim.yCur[i] < minVal) { minVal = sim.yCur[i]; tMinVal = sim.t[i]; }
+      }
+      const spReal = Math.max(0, (maxVal - 1) * 100);
+      const usReal = minVal < -0.001 ? Math.abs(minVal) * 100 : 0;
+      const ts5Real = computeSettlingTime(sim.t, sim.yCur, 0.05);
+      const ts2Real = computeSettlingTime(sim.t, sim.yCur, 0.02);
+
+      // Métricas teóricas (2do orden puro sin cero)
+      const spTheo = zeta < 1 ? 100 * Math.exp((-Math.PI * zeta) / Math.sqrt(1 - zeta * zeta)) : 0;
+      const ts5Theo = 3 / sigma;
+      const ts2Theo = 4 / sigma;
+
+      document.getElementById('m-sp-theo').textContent = `${spTheo.toFixed(1)}%`;
+      document.getElementById('m-sp-real').textContent = `${spReal.toFixed(1)}%`;
+      document.getElementById('m-us-real').textContent = `${usReal.toFixed(1)}%`;
+      document.getElementById('m-ts5-theo').textContent = `${ts5Theo.toFixed(2)} s`;
+      document.getElementById('m-ts5-real').textContent = `${ts5Real.toFixed(2)} s`;
+      document.getElementById('m-ts2-theo').textContent = `${ts2Theo.toFixed(2)} s`;
+      document.getElementById('m-ts2-real').textContent = `${ts2Real.toFixed(2)} s`;
+
+      const spDiff = spReal - spTheo;
+      const spDiffEl = document.getElementById('m-sp-diff');
+      if (!zeroActive) {
+        spDiffEl.innerHTML = '<span class="text-emerald-700 font-bold">Coincide (Sin cero)</span>';
+      } else if (spDiff > 1.5) {
+        spDiffEl.innerHTML = `<span class="text-amber-700 font-bold">+${spDiff.toFixed(1)}% mayor por el cero</span>`;
+      } else if (spDiff < -1.5) {
+        spDiffEl.innerHTML = `<span class="text-sky-700 font-bold">${spDiff.toFixed(1)}% menor</span>`;
+      } else {
+        spDiffEl.innerHTML = '<span class="text-emerald-700 font-bold">Efecto casi nulo (cero lejano)</span>';
+      }
+
+      const usDiffEl = document.getElementById('m-us-diff');
+      usDiffEl.innerHTML = usReal > 0.5
+        ? '<span class="text-rose-700 font-bold">⚠ Respuesta Inversa (Fase no mínima)</span>'
+        : '<span class="text-slate-500">Sin respuesta inversa</span>';
+
+      // Cartel de advertencia dinámico
+      const warnBox = document.getElementById('t1-warning-box');
+      if (!zeroActive) {
+        warnBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-950';
+        warnBox.innerHTML = '<strong>Sistema de 2do orden puro (sin ceros):</strong> Las fórmulas clásicas de sobrepaso ($S.P.$) y tiempo de establecimiento ($t_s$) son válidas.';
+      } else if (z0 < 0) {
+        warnBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-amber-50 border-amber-300 text-amber-950';
+        warnBox.innerHTML = `<strong>⚠ Advertencia de Certamen (Cero en SPI en $s = ${z0.toFixed(1)}$):</strong> Un cero en el semiplano izquierdo suma la derivada de la respuesta original, acelerando la subida y <strong>disparando el sobrepaso ($S.P.$)</strong>. Por eso <em>NO</em> se pueden usar las fórmulas estándar de 2do orden cuando el cero está cerca de los polos dominantes.`;
+      } else {
+        warnBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-rose-50 border-rose-300 text-rose-950';
+        warnBox.innerHTML = `<strong>⚠ Respuesta Inversa (Cero en SPD en $s = +${z0.toFixed(1)}$):</strong> Al restar la derivada inicial, el sistema parte moviéndose en <strong>sentido contrario</strong> al valor final (undershoot de ${usReal.toFixed(1)}%). Es un sistema de <em>fase no mínima</em>.`;
+      }
+      renderMathInTarget(warnBox);
+
+      drawTab1SPlane(poles, zeroActive, z0, zeta);
+      drawTab1Time(sim, zeroActive, z0, maxVal, tMaxVal, minVal, tMinVal);
+    }
+
+    function drawTab1SPlane(poles, zeroActive, z0, zeta) {
+      const { ctx, W, H } = setupCanvas('t1-canvas-s');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 18, right: 16, bottom: 28, left: 38 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const reMin = -13, reMax = 9;
+      const imMin = -6, imMax = 6;
+      const mapX = r => pad.left + ((r - reMin) / (reMax - reMin)) * plotW;
+      const mapY = im => pad.top + plotH - ((im - imMin) / (imMax - imMin)) * plotH;
+
+      const x0 = mapX(0), y0 = mapY(0);
+
+      // Sombreado SPD
+      ctx.fillStyle = '#fef2f2';
+      ctx.fillRect(x0, pad.top, pad.left + plotW - x0, plotH);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(pad.left, pad.top, x0 - pad.left, plotH);
+
+      ctx.font = '800 10px system-ui';
+      ctx.fillStyle = '#dc2626';
+      ctx.textAlign = 'right';
+      ctx.fillText('SPD (Fase no mínima)', pad.left + plotW - 6, pad.top + 13);
+
+      // Líneas de ángulo de amortiguamiento constante (si zeta < 1)
+      if (zeta < 1) {
+        const theta = Math.acos(zeta);
+        const len = 14;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, plotW, plotH);
+        ctx.clip();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.28)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(mapX(-len * Math.cos(theta)), mapY(len * Math.sin(theta)));
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(mapX(-len * Math.cos(theta)), mapY(-len * Math.sin(theta)));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Ejes
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0); ctx.lineTo(pad.left + plotW, y0);
+      ctx.moveTo(x0, pad.top); ctx.lineTo(x0, pad.top + plotH);
+      ctx.stroke();
+
+      // Marcas numéricas
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      [-12, -8, -4, 0, 4, 8].forEach(r => ctx.fillText(`${r}`, mapX(r), pad.top + plotH + 5));
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [-4, -2, 0, 2, 4].forEach(im => ctx.fillText(`${im}j`, pad.left - 5, mapY(im)));
+
+      // Polos (X azul)
+      poles.forEach(p => {
+        const px = mapX(Math.max(reMin, Math.min(reMax, p.re)));
+        const py = mapY(Math.max(imMin, Math.min(imMax, p.im)));
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2.6;
+        const s = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s);
+        ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s);
+        ctx.stroke();
+      });
+
+      // Cero (O verde en SPI, rojo en SPD)
+      if (zeroActive) {
+        const zx = mapX(z0), zy = y0;
+        ctx.strokeStyle = z0 < 0 ? '#059669' : '#dc2626';
+        ctx.fillStyle = z0 < 0 ? '#d1fae5' : '#fee2e2';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(zx, zy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    function drawTab1Time(sim, zeroActive, z0, maxVal, tMaxVal, minVal, tMinVal) {
+      const { ctx, W, H } = setupCanvas('t1-canvas-time');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 20, right: 18, bottom: 32, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const tMax = sim.t[sim.t.length - 1];
+      let yMin = Math.min(-0.15, minVal - 0.15);
+      let yMax = Math.max(1.35, maxVal + 0.18);
+      yMin = Math.max(-3.5, yMin);
+      yMax = Math.min(4.5, yMax);
+
+      const mapX = tv => pad.left + (tv / tMax) * plotW;
+      const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+      // Banda ±5% (0.95 a 1.05)
+      const y105 = mapY(1.05), y095 = mapY(0.95);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fillRect(pad.left, y105, plotW, y095 - y105);
+
+      // Grilla Y
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 5; i++) {
+        const v = yMin + (i / 5) * (yMax - yMin);
+        const py = mapY(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+        ctx.fillText(v.toFixed(2), pad.left - 6, py);
+      }
+
+      // Grilla X
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) {
+        const tv = (i / 5) * tMax;
+        const px = mapX(tv);
+        ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+        ctx.fillText(`${tv.toFixed(1)}s`, px, pad.top + plotH + 6);
+      }
+
+      // Referencia y=1 y eje y=0
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(pad.left, mapY(1)); ctx.lineTo(pad.left + plotW, mapY(1)); ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pad.left, mapY(0)); ctx.lineTo(pad.left + plotW, mapY(0)); ctx.stroke();
+
+      // Curvas con recorte
+      ctx.save();
+      ctx.beginPath(); ctx.rect(pad.left, pad.top, plotW, plotH); ctx.clip();
+
+      // 1) 2do Orden Puro (punteada gris)
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < sim.t.length; i++) {
+        const px = mapX(sim.t[i]), py = mapY(sim.yPure[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 2) Sistema actual (azul en SPI/puro, rojo en SPD)
+      const curveColor = (zeroActive && z0 > 0) ? '#dc2626' : '#2563eb';
+      ctx.strokeStyle = curveColor;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i < sim.t.length; i++) {
+        const px = mapX(sim.t[i]), py = mapY(sim.yCur[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Marcador S.P.
+      if (maxVal > 1.01) {
+        const mx = mapX(tMaxVal), my = mapY(maxVal);
+        ctx.fillStyle = curveColor;
+        ctx.beginPath(); ctx.arc(mx, my, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '700 10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`S.P. ${((maxVal - 1) * 100).toFixed(1)}%`, mx + 6, my - 4);
+      }
+
+      // Marcador Undershoot
+      if (minVal < -0.01) {
+        const ux = mapX(tMinVal), uy = mapY(minVal);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(ux, uy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '700 10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Undershoot ${(Math.abs(minVal) * 100).toFixed(1)}%`, ux + 6, uy + 10);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: POLOS DOMINANTES (REGLA 5*ZETA*WN)
+    // =========================================================================
+    function applyT2Preset(name) {
+      const elZeta = document.getElementById('t2-zeta');
+      const elWn = document.getElementById('t2-wn');
+      const elP3 = document.getElementById('t2-p3');
+
+      if (name === 'c2025') {
+        elZeta.value = 0.50; elWn.value = 2.0; elP3.value = 6.0;
+      } else if (name === 'near') {
+        elZeta.value = 0.50; elWn.value = 2.0; elP3.value = 1.5;
+      } else if (name === 'limit') {
+        const z = parseFloat(elZeta.value), w = parseFloat(elWn.value);
+        elP3.value = Math.min(15, (5 * z * w)).toFixed(1);
+      }
+      updateTab2();
+    }
+
+    /**
+     * Simula 3er orden: (s + p3)(s^2 + 2*zeta*wn*s + wn^2) Y(s) = wn^2 * p3 * U(s)
+     * En cascada: primero 2do orden -> y2(t), luego filtro 1er orden p3/(s+p3) -> y3(t)
+     */
+    function simulateTab2(zeta, wn, p3, tMax = 8, dt = 0.005) {
+      const steps = Math.round(tMax / dt);
+      const tArr = new Array(steps + 1);
+      const y2Arr = new Array(steps + 1);
+      const y3Arr = new Array(steps + 1);
+
+      let x1 = 0, x2 = 0, y3 = 0;
+      const wn2 = wn * wn;
+      const twoZW = 2 * zeta * wn;
+
+      function deriv(s1, s2, s3) {
+        return [
+          s2,
+          -wn2 * s1 - twoZW * s2 + wn2,
+          p3 * (s1 - s3)
+        ];
+      }
+
+      for (let i = 0; i <= steps; i++) {
+        tArr[i] = i * dt;
+        y2Arr[i] = x1;
+        y3Arr[i] = y3;
+        if (i < steps) {
+          const k1 = deriv(x1, x2, y3);
+          const k2 = deriv(x1 + 0.5 * dt * k1[0], x2 + 0.5 * dt * k1[1], y3 + 0.5 * dt * k1[2]);
+          const k3 = deriv(x1 + 0.5 * dt * k2[0], x2 + 0.5 * dt * k2[1], y3 + 0.5 * dt * k2[2]);
+          const k4 = deriv(x1 + dt * k3[0], x2 + dt * k3[1], y3 + dt * k3[2]);
+
+          x1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          x2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+          y3 += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+        }
+      }
+      return { t: tArr, y2: y2Arr, y3: y3Arr };
+    }
+
+    function updateTab2() {
+      const zeta = parseFloat(document.getElementById('t2-zeta').value);
+      const wn = parseFloat(document.getElementById('t2-wn').value);
+      const p3 = parseFloat(document.getElementById('t2-p3').value);
+
+      const sigma = zeta * wn;
+      const wd = wn * Math.sqrt(1 - zeta * zeta);
+      const limit = 5 * sigma;
+      const ratio = p3 / sigma;
+      const isDominant = p3 >= limit - 1e-6;
+
+      document.getElementById('t2-zeta-val').textContent = zeta.toFixed(2);
+      document.getElementById('t2-wn-val').textContent = `${wn.toFixed(1)} rad/s`;
+      document.getElementById('t2-limit-badge').textContent = `-5ζωn = -${limit.toFixed(2)}`;
+
+      const p3Badge = document.getElementById('t2-p3-val');
+      p3Badge.textContent = `-${p3.toFixed(1)}`;
+      p3Badge.className = isDominant
+        ? 'font-mono-num px-2 py-0.5 rounded bg-emerald-700 text-white'
+        : 'font-mono-num px-2 py-0.5 rounded bg-rose-600 text-white';
+
+      const tMax = Math.max(5, Math.min(12, Math.ceil(6.5 / sigma)));
+      const sim = simulateTab2(zeta, wn, p3, tMax, 0.005);
+
+      let maxErr = 0;
+      for (let i = 0; i < sim.t.length; i++) {
+        const err = Math.abs(sim.y3[i] - sim.y2[i]);
+        if (err > maxErr) maxErr = err;
+      }
+
+      document.getElementById('t2-ratio-val').textContent = `${ratio.toFixed(2)}×`;
+      document.getElementById('t2-maxerr-val').textContent = maxErr.toFixed(3);
+
+      const vBox = document.getElementById('t2-verdict-box');
+      const vText = document.getElementById('t2-verdict-text');
+      if (isDominant) {
+        vBox.className = 'rounded-2xl shadow-sm border-2 border-emerald-300 bg-emerald-50 text-emerald-950 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center';
+        vText.innerHTML = `<strong>✓ Aproximación VÁLIDA:</strong> Como $p_3 = ${p3.toFixed(1)} \\ge 5\\zeta\\omega_n = ${limit.toFixed(2)}$, el tercer polo decae muy rápido y puede despreciarse. El sistema se comporta como 2do orden.`;
+      } else {
+        vBox.className = 'rounded-2xl shadow-sm border-2 border-rose-300 bg-rose-50 text-rose-950 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-center';
+        vText.innerHTML = `<strong>✕ Aproximación NO válida:</strong> Como $p_3 = ${p3.toFixed(1)} < 5\\zeta\\omega_n = ${limit.toFixed(2)}$, el tercer polo es demasiado lento y retrasa notablemente la respuesta real respecto al modelo de 2do orden.`;
+      }
+      renderMathInTarget(vText);
+
+      drawTab2SPlane(sigma, wd, p3, limit, isDominant);
+      drawTab2Time(sim);
+    }
+
+    function drawTab2SPlane(sigma, wd, p3, limit, isDominant) {
+      const { ctx, W, H } = setupCanvas('t2-canvas-s');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 20, right: 16, bottom: 28, left: 38 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const reMin = -16, reMax = 2;
+      const imMin = -4.5, imMax = 4.5;
+      const mapX = r => pad.left + ((r - reMin) / (reMax - reMin)) * plotW;
+      const mapY = im => pad.top + plotH - ((im - imMin) / (imMax - imMin)) * plotH;
+
+      const x0 = mapX(0), y0 = mapY(0);
+      const xLim = mapX(Math.max(reMin, -limit));
+
+      // Zona despreciable (a la izquierda de -5*zeta*wn)
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+      ctx.fillRect(pad.left, pad.top, xLim - pad.left, plotH);
+
+      // Ejes
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0); ctx.lineTo(pad.left + plotW, y0);
+      ctx.moveTo(x0, pad.top); ctx.lineTo(x0, pad.top + plotH);
+      ctx.stroke();
+
+      // Línea vertical límite -5*zeta*wn
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xLim, pad.top); ctx.lineTo(xLim, pad.top + plotH); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#047857';
+      ctx.font = '800 10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Límite 5ζωn', Math.min(xLim + 4, pad.left + plotW - 65), pad.top + 13);
+
+      // Marcas numéricas
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      [-15, -10, -5, 0].forEach(r => ctx.fillText(`${r}`, mapX(r), pad.top + plotH + 5));
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [-4, -2, 0, 2, 4].forEach(im => ctx.fillText(`${im}j`, pad.left - 5, mapY(im)));
+
+      // Polos complejos dominantes (azul)
+      [wd, -wd].forEach(imVal => {
+        const px = mapX(-sigma), py = mapY(imVal);
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2.6;
+        const s = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s);
+        ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s);
+        ctx.stroke();
+      });
+
+      // 3er Polo real en -p3
+      const p3x = mapX(-p3), p3y = y0;
+      ctx.strokeStyle = isDominant ? '#059669' : '#dc2626';
+      ctx.lineWidth = 3;
+      const s = 6;
+      ctx.beginPath();
+      ctx.moveTo(p3x - s, p3y - s); ctx.lineTo(p3x + s, p3y + s);
+      ctx.moveTo(p3x + s, p3y - s); ctx.lineTo(p3x - s, p3y + s);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    function drawTab2Time(sim) {
+      const { ctx, W, H } = setupCanvas('t2-canvas-time');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 20, right: 18, bottom: 32, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const tMax = sim.t[sim.t.length - 1];
+      const yMin = -0.05, yMax = 1.65;
+      const mapX = tv => pad.left + (tv / tMax) * plotW;
+      const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+      // Grilla
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [0, 0.5, 1.0, 1.5].forEach(v => {
+        const py = mapY(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+        ctx.fillText(v.toFixed(1), pad.left - 6, py);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) {
+        const tv = (i / 5) * tMax;
+        const px = mapX(tv);
+        ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+        ctx.fillText(`${tv.toFixed(1)}s`, px, pad.top + plotH + 6);
+      }
+
+      // Curva 2do orden (punteada)
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < sim.t.length; i++) {
+        const px = mapX(sim.t[i]), py = mapY(sim.y2[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Curva 3er orden (sólida azul)
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i < sim.t.length; i++) {
+        const px = mapX(sim.t[i]), py = mapY(sim.y3[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    // =========================================================================
+    // PESTAÑA 3: RESPUESTA INVERSA (2 SISTEMAS EN PARALELO)
+    // =========================================================================
+    function applyT3Preset(name) {
+      if (name === 'inverse') {
+        document.getElementById('t3-k1').value = 3.0;
+        document.getElementById('t3-tau1').value = 3.0;
+        document.getElementById('t3-k2').value = 2.0;
+        document.getElementById('t3-tau2').value = 0.5;
+      } else {
+        document.getElementById('t3-k1').value = 3.0;
+        document.getElementById('t3-tau1').value = 1.0;
+        document.getElementById('t3-k2').value = 2.0;
+        document.getElementById('t3-tau2').value = 3.0;
+      }
+      updateTab3();
+    }
+
+    function updateTab3() {
+      const k1 = parseFloat(document.getElementById('t3-k1').value);
+      const tau1 = parseFloat(document.getElementById('t3-tau1').value);
+      const k2 = parseFloat(document.getElementById('t3-k2').value);
+      const tau2 = parseFloat(document.getElementById('t3-tau2').value);
+
+      document.getElementById('t3-k1-val').textContent = k1.toFixed(1);
+      document.getElementById('t3-tau1-val').textContent = `${tau1.toFixed(1)} s`;
+      document.getElementById('t3-k2-val').textContent = k2.toFixed(1);
+      document.getElementById('t3-tau2-val').textContent = `${tau2.toFixed(1)} s`;
+
+      const numDiff = k1 - k2;
+      const slopeTerm = k1 * tau2 - k2 * tau1;
+      const cond1Ok = numDiff > 0;
+      const cond2Ok = slopeTerm < 0;
+      const hasInverse = cond1Ok && cond2Ok;
+
+      const z0El = document.getElementById('t3-z0-display');
+      if (Math.abs(slopeTerm) < 1e-6) {
+        z0El.textContent = 'z₀ → ∞ (sin cero finito)';
+      } else {
+        const z0 = -numDiff / slopeTerm;
+        z0El.textContent = `z₀ = ${z0 >= 0 ? '+' : ''}${z0.toFixed(3)} ${z0 > 0 ? '(SPD)' : '(SPI)'}`;
+      }
+
+      const c1 = document.getElementById('t3-cond1');
+      c1.className = cond1Ok
+        ? 'p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-950 flex items-start gap-2.5'
+        : 'p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-950 flex items-start gap-2.5';
+      c1.innerHTML = `<span class="font-extrabold text-sm">${cond1Ok ? '✓' : '✕'}</span>
+        <div><strong>1. Valor final positivo ($k_1 - k_2 > 0$):</strong><br/>$k_1 - k_2 = ${numDiff.toFixed(2)}$</div>`;
+
+      const c2 = document.getElementById('t3-cond2');
+      c2.className = cond2Ok
+        ? 'p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-950 flex items-start gap-2.5'
+        : 'p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-950 flex items-start gap-2.5';
+      c2.innerHTML = `<span class="font-extrabold text-sm">${cond2Ok ? '✓' : '✕'}</span>
+        <div><strong>2. Pendiente inicial negativa ($k_1\\tau_2 - k_2\\tau_1 < 0$):</strong><br/>$k_1\\tau_2 - k_2\\tau_1 = ${slopeTerm.toFixed(2)}$</div>`;
+
+      const sBox = document.getElementById('t3-summary-box');
+      if (hasInverse) {
+        sBox.className = 'p-3.5 rounded-xl border-2 border-rose-300 bg-rose-50 text-rose-950 text-xs leading-relaxed font-semibold';
+        sBox.textContent = '⚠ PRESENTA RESPUESTA INVERSA: El término negativo (-y₂) es más rápido al inicio, haciendo caer la salida por debajo de 0 antes de que el término positivo (+y₁) la lleve al valor final positivo.';
+      } else {
+        sBox.className = 'p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 text-emerald-950 text-xs leading-relaxed font-semibold';
+        sBox.textContent = '✓ SIN RESPUESTA INVERSA (hacia valor final positivo): No se cumplen simultáneamente ambas condiciones de certamen.';
+      }
+
+      renderMathInTarget(c1);
+      renderMathInTarget(c2);
+      drawTab3Time(k1, tau1, k2, tau2, hasInverse);
+    }
+
+    function drawTab3Time(k1, tau1, k2, tau2, hasInverse) {
+      const { ctx, W, H } = setupCanvas('t3-canvas-time');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 20, right: 18, bottom: 32, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const tMax = Math.max(8, Math.ceil(4.5 * Math.max(tau1, tau2)));
+      const steps = 300;
+      const tArr = [], y1Arr = [], y2NegArr = [], yTotArr = [];
+      let yMin = -0.5, yMax = 0.5;
+
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * tMax;
+        const y1 = k1 * (1 - Math.exp(-t / tau1));
+        const y2Neg = -k2 * (1 - Math.exp(-t / tau2));
+        const yTot = y1 + y2Neg;
+        tArr.push(t); y1Arr.push(y1); y2NegArr.push(y2Neg); yTotArr.push(yTot);
+        yMin = Math.min(yMin, y1, y2Neg, yTot);
+        yMax = Math.max(yMax, y1, y2Neg, yTot);
+      }
+
+      const span = Math.max(1, yMax - yMin);
+      yMin -= span * 0.1;
+      yMax += span * 0.1;
+
+      const mapX = tv => pad.left + (tv / tMax) * plotW;
+      const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+      // Grilla
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 5; i++) {
+        const v = yMin + (i / 5) * (yMax - yMin);
+        const py = mapY(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+        ctx.fillText(v.toFixed(1), pad.left - 6, py);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) {
+        const tv = (i / 5) * tMax;
+        const px = mapX(tv);
+        ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+        ctx.fillText(`${tv.toFixed(1)}s`, px, pad.top + plotH + 6);
+      }
+
+      // Eje y = 0
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(pad.left, mapY(0)); ctx.lineTo(pad.left + plotW, mapY(0)); ctx.stroke();
+
+      // y1(t) punteada verde
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const px = mapX(tArr[i]), py = mapY(y1Arr[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // -y2(t) punteada naranja
+      ctx.strokeStyle = '#ea580c';
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const px = mapX(tArr[i]), py = mapY(y2NegArr[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Salida total y(t) sólida gruesa
+      ctx.strokeStyle = hasInverse ? '#dc2626' : '#2563eb';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const px = mapX(tArr[i]), py = mapY(yTotArr[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y RESIZE
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      if (activeTab === 1) updateTab1();
+      if (activeTab === 2) updateTab2();
+      if (activeTab === 3) updateTab3();
+    });
+
+    window.addEventListener('load', () => {
+      renderMathInTarget(document.body);
+      updateTab1();
+    });
+  </script>
+</body>
+</html>
