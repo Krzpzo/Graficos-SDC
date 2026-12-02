@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certamen 2 (2025-2) — Problema II | Sistemas de Control UdeC</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX v0.16.11 desde jsDelivr -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
+    .chevron-icon {
+      transition: transform 0.25s ease;
+    }
+    @keyframes simFlash {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .sim-flash {
+      animation: simFlash 0.7s ease-out;
+    }
+    input[type="range"] {
+      accent-color: #1d4ed8;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       ENCABEZADO INSTITUCIONAL + BARRA DE PROGRESO DE AUTOEVALUACIÓN
+       ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <a href="index.html"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition normal-case">
+              ← Volver al índice
+            </a>
+            <span>Universidad de Concepción · Depto. Ing. Eléctrica · 547353 · Prof. Daniel G. Sbarbaro</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">
+            Certamen 2 (2025-2) — Problema II
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Sintonización PI por Asignación de Polos, Error ante Perturbación Rampa y Efecto de Ceros
+          </p>
+        </div>
+
+        <!-- Barra de progreso de autoevaluación -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between sm:justify-end gap-4">
+          <div class="min-w-[190px]">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="text-slate-300">Autoevaluación</span>
+              <span id="progress-text" class="text-emerald-400 font-mono-num">0 / 4 incisos completados</span>
+            </div>
+            <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+            </div>
+          </div>
+          <button onclick="resetAllQuiz()"
+            class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 transition border border-slate-600">
+            Reiniciar
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL (2 COLUMNAS EN ESCRITORIO, APILADO EN MÓVIL)
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- =================================================================
+           COLUMNA IZQUIERDA (7 cols): ENUNCIADO, DIAGRAMA Y ACORDEONES
+           ================================================================= -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Tarjeta: Enunciado y Diagrama de Bloques SVG -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Problema II (2.0 ptos.)</span>
+              <h2 class="text-lg font-extrabold text-slate-900">Esquema de Control Realimentado con Controlador PI</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-100">
+              Control PI · Asignación de Polos · TVF
+            </span>
+          </div>
+
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Para el diagrama en bloques del control realimentado unitario de la figura, donde la planta es
+            $h_{yu}(s) = \dfrac{10}{s + 8}$ y la función de transferencia de perturbación es
+            $h_{yp}(s) = -\dfrac{2}{s + 8}$, se implementa un controlador PI de la forma
+            $h_c(s) = k_c\dfrac{s + k_i}{s}$.
+          </p>
+
+          <!-- Diagrama de Bloques SVG Nítido -->
+          <div class="w-full overflow-hidden rounded-xl bg-slate-50 border border-slate-200 p-2">
+            <svg viewBox="0 0 880 280" class="w-full h-auto select-none" aria-label="Diagrama de bloques del Problema II">
+              <defs>
+                <marker id="arr-blk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b" />
+                </marker>
+                <marker id="arr-purp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7c3aed" />
+                </marker>
+                <pattern id="bg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.7" />
+                </pattern>
+              </defs>
+              <rect width="880" height="280" fill="url(#bg-grid)" />
+
+              <!-- Entrada yd(s) -> Sumador 1 -->
+              <line x1="22" y1="150" x2="102" y2="150" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+              <text x="54" y="138" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">yd(s)</text>
+
+              <!-- Sumador 1 (+, -) -->
+              <circle cx="120" cy="150" r="17" fill="#ffffff" stroke="#1e293b" stroke-width="2.3" />
+              <text x="110" y="146" font-size="13" font-weight="800" fill="#0f172a">+</text>
+              <text x="125" y="162" font-size="15" font-weight="800" fill="#dc2626">−</text>
+
+              <!-- e(s) -> Controlador PI -->
+              <line x1="137" y1="150" x2="200" y2="150" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+              <text x="168" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">e(s)</text>
+
+              <!-- Bloque Controlador PI -->
+              <rect x="204" y="112" width="166" height="76" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4" />
+              <text x="287" y="132" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Controlador PI · hc(s)</text>
+              <text x="287" y="152" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">kc (s + ki)</text>
+              <line x1="250" y1="159" x2="324" y2="159" stroke="#0f172a" stroke-width="1.4" />
+              <text x="287" y="175" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">s</text>
+
+              <!-- u(s) -> Planta hyu(s) -->
+              <line x1="370" y1="150" x2="442" y2="150" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+              <text x="406" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">u(s)</text>
+
+              <!-- Bloque Planta hyu(s) = 10 / (s + 8) -->
+              <rect x="446" y="112" width="146" height="76" rx="10" fill="#ffffff" stroke="#334155" stroke-width="2.3" />
+              <text x="519" y="132" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Planta · hyu(s)</text>
+              <text x="519" y="152" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">10</text>
+              <line x1="484" y1="159" x2="554" y2="159" stroke="#0f172a" stroke-width="1.4" />
+              <text x="519" y="175" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">s + 8</text>
+
+              <!-- Planta -> Sumador 2 -->
+              <line x1="592" y1="150" x2="672" y2="150" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+
+              <!-- Rama de Perturbación p(s) -> hyp(s) -> Sumador 2 -->
+              <line x1="692" y1="14" x2="692" y2="38" stroke="#7c3aed" stroke-width="2.3" marker-end="url(#arr-purp)" />
+              <text x="720" y="30" text-anchor="start" font-size="14" font-weight="800" fill="#6d28d9">p(s)</text>
+
+              <rect x="624" y="42" width="136" height="62" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.3" />
+              <text x="692" y="59" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">Perturbación · hyp(s)</text>
+              <text x="692" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">−2</text>
+              <line x1="664" y1="82" x2="720" y2="82" stroke="#0f172a" stroke-width="1.4" />
+              <text x="692" y="96" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">s + 8</text>
+
+              <line x1="692" y1="104" x2="692" y2="129" stroke="#7c3aed" stroke-width="2.3" marker-end="url(#arr-purp)" />
+
+              <!-- Sumador 2 (+, +) -->
+              <circle cx="692" cy="150" r="17" fill="#ffffff" stroke="#1e293b" stroke-width="2.3" />
+              <text x="681" y="155" font-size="13" font-weight="800" fill="#0f172a">+</text>
+              <text x="692" y="144" text-anchor="middle" font-size="13" font-weight="800" fill="#6d28d9">+</text>
+
+              <!-- Sumador 2 -> Salida y(s) -->
+              <line x1="709" y1="150" x2="854" y2="150" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+              <text x="826" y="138" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">y(s)</text>
+
+              <!-- Realimentación unitaria negativa -->
+              <circle cx="776" cy="150" r="4.5" fill="#1e293b" />
+              <polyline points="776,150 776,242 120,242 120,169" fill="none" stroke="#1e293b" stroke-width="2.3" marker-end="url(#arr-blk)" />
+              <text x="448" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">
+                Realimentación unitaria negativa · hst(s) = 1
+              </text>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PASO 0: PLANTEAMIENTO BASE (ABIERTO POR DEFECTO)
+             =============================================================== -->
+        <details open class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <summary class="px-5 py-4 cursor-pointer flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-slate-900 text-sky-400 text-xs font-extrabold flex items-center justify-center">0</span>
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Paso 0: Lazo Directo $l(s)$, Lazo Cerrado $h_{yy_d}(s)$ y Ecuación Característica
+                </h3>
+                <p class="text-xs text-slate-500">Estructura algebraica base para todos los incisos</p>
+              </div>
+            </div>
+            <svg class="chevron-icon w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <div class="px-5 py-4 border-t border-slate-100 space-y-3 text-sm text-slate-700 leading-relaxed">
+            <p><strong>1. Función de transferencia en Lazo Directo (L.D.):</strong></p>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              $$l(s) = h_c(s)\,h_{yu}(s) = k_c\frac{s + k_i}{s}\cdot\frac{10}{s + 8} = \frac{10k_c(s + k_i)}{s(s + 8)}$$
+            </div>
+            <p><strong>2. Función de transferencia en Lazo Cerrado ($p(s)=0$):</strong></p>
+            <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-900">
+              $$h_{yy_d}(s) = \frac{l(s)}{1 + l(s)} = \frac{10k_c(s + k_i)}{s(s + 8) + 10k_c(s + k_i)} = \frac{10k_c(s + k_i)}{s^2 + (8 + 10k_c)s + 10k_c k_i}$$
+            </div>
+            <p><strong>3. Ecuación característica del lazo cerrado ($1 + l(s) = 0$):</strong></p>
+            $$A_{cl}(s) = s^2 + (8 + 10k_c)s + 10k_c k_i = 0$$
+          </div>
+        </details>
+
+        <!-- ===============================================================
+             INCISO A: SINTONIZACIÓN PI POR ASIGNACIÓN DE POLOS
+             =============================================================== -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-blue-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">a</span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Determine los valores de $k_c$ y $k_i$ del controlador PI tal que las raíces dominantes sean $-70.7 \pm 70.7214j$.
+                </h3>
+              </div>
+              <span id="status-a" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 shrink-0">Pendiente</span>
+            </div>
+
+            <!-- Autoevaluación (a) -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Autoevaluación · Ingresa las ganancias sintonizadas</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="input-a-kc" class="block text-xs font-semibold text-slate-700 mb-1">Ganancia proporcional $k_c$:</label>
+                  <input id="input-a-kc" type="text" placeholder="Ej: 13.34"
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                </div>
+                <div>
+                  <label for="input-a-ki" class="block text-xs font-semibold text-slate-700 mb-1">Parámetro integral $k_i$:</label>
+                  <input id="input-a-ki" type="text" placeholder="Ej: 74.96"
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="checkIncisoA()" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                  Verificar
+                </button>
+                <button onclick="toggleHint('hint-a')" class="px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                  Pista
+                </button>
+                <button onclick="loadOptimalDesign(true)" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold transition">
+                  ▶ Cargar diseño óptimo en simulador
+                </button>
+              </div>
+              <div id="hint-a" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                <strong>Pista:</strong> Expande el polinomio deseado $(s + 70.7)^2 + 70.7214^2 = s^2 + 141.4s + 10000$ e iguala coeficiente a coeficiente con $s^2 + (8 + 10k_c)s + 10k_c k_i$.
+              </div>
+              <div id="feedback-a" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+            </div>
+          </div>
+
+          <details class="border-t border-slate-200">
+            <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-slate-50/80 hover:bg-slate-100 transition text-sm font-bold text-blue-700">
+              <span>Ver desarrollo paso a paso (a)</span>
+              <svg class="chevron-icon w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-5 py-4 space-y-3 text-sm text-slate-700 border-t border-slate-100">
+              <p><strong>1. Polinomio característico deseado a partir de las raíces $-70.7 \pm 70.7214j$:</strong></p>
+              $$P_{\text{des}}(s) = (s + 70.7 + 70.7214j)(s + 70.7 - 70.7214j) = (s + 70.7)^2 + 70.7214^2 = s^2 + 141.4s + 10000$$
+              <p><strong>2. Igualación de coeficientes con $A_{cl}(s) = s^2 + (8 + 10k_c)s + 10k_c k_i$:</strong></p>
+              <ul class="list-disc pl-5 space-y-1.5">
+                <li>Coeficiente de $s^1$: $8 + 10k_c = 141.4 \implies 10k_c = 133.4 \implies \mathbf{k_c = 13.34}$</li>
+                <li>Coeficiente de $s^0$: $10k_c k_i = 10000 \implies 133.4\,k_i = 10000 \implies \mathbf{k_i = 74.96}$</li>
+              </ul>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-semibold">
+                Controlador PI diseñado: $h_c(s) = 13.34\,\dfrac{s + 74.96}{s}$
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ===============================================================
+             INCISO B: ERROR ANTE ESCALÓN EN REFERENCIA
+             =============================================================== -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-blue-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">b</span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Determine el error en estado estacionario ante una entrada escalón unitaria en la referencia ($y_d(s) = 1/s$, $p(s) = 0$).
+                </h3>
+              </div>
+              <span id="status-b" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 shrink-0">Pendiente</span>
+            </div>
+
+            <!-- Autoevaluación (b) -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div class="flex-1">
+                  <label for="input-b" class="block text-xs font-semibold text-slate-700 mb-1">Ingresa el error estacionario $e_{ss}$:</label>
+                  <input id="input-b" type="text" placeholder="Ej: 0"
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="checkIncisoB()" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                    Verificar
+                  </button>
+                  <button onclick="toggleHint('hint-b')" class="px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                    Pista
+                  </button>
+                  <button onclick="setScenario('ref', true)" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold transition">
+                    ▶ Simular escalón en referencia
+                  </button>
+                </div>
+              </div>
+              <div id="hint-b" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                <strong>Pista:</strong> El controlador PI aporta un integrador puro ($1/s$) en el lazo directo, convirtiendo al sistema en <strong>Tipo 1</strong>. ¿Cuál es el error estacionario de un sistema Tipo 1 estable ante un escalón?
+              </div>
+              <div id="feedback-b" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+            </div>
+          </div>
+
+          <details class="border-t border-slate-200">
+            <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-slate-50/80 hover:bg-slate-100 transition text-sm font-bold text-blue-700">
+              <span>Ver desarrollo paso a paso (b)</span>
+              <svg class="chevron-icon w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-5 py-4 space-y-3 text-sm text-slate-700 border-t border-slate-100">
+              <p><strong>1. Verificación de estabilidad:</strong> Por diseño, los polos de lazo cerrado están en $-70.7 \pm 70.7214j$ (Semiplano Izquierdo), por lo que el sistema es asintóticamente estable y es válido aplicar el Teorema del Valor Final (TVF).</p>
+              <p><strong>2. Aplicación del TVF para $y_d(s) = 1/s$:</strong></p>
+              $$\lim_{t\to\infty} e(t) = \lim_{s\to 0} s \cdot \frac{1}{1 + l(s)} \cdot \frac{1}{s} = \lim_{s\to 0} \frac{s(s + 8)}{s^2 + 141.4s + 10000} = \frac{0}{10000} = 0$$
+              <p>El integrador del controlador PI convierte al lazo directo en un sistema <strong>Tipo 1</strong>, asegurando seguimiento exacto ($e_{ss} = 0$) ante referencias constantes.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- ===============================================================
+             INCISO C: ERROR ANTE PERTURBACIÓN RAMPA UNITARIA
+             =============================================================== -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-blue-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">c</span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Determine el error en estado estacionario ante una entrada rampa unitaria en la perturbación ($p(s) = 1/s^2$, $y_d(s) = 0$).
+                </h3>
+              </div>
+              <span id="status-c" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 shrink-0">Pendiente</span>
+            </div>
+
+            <!-- Autoevaluación (c) -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div class="flex-1">
+                  <label for="input-c" class="block text-xs font-semibold text-slate-700 mb-1">Ingresa $e_{ss}$ (acepta <code>0.0002</code>, <code>2e-4</code> o <code>2/10000</code>):</label>
+                  <input id="input-c" type="text" placeholder="Ej: 0.0002 o 2/10000"
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="checkIncisoC()" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                    Verificar
+                  </button>
+                  <button onclick="toggleHint('hint-c')" class="px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                    Pista
+                  </button>
+                  <button onclick="setScenario('dist', true)" class="px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition">
+                    ▶ Simular rampa en perturbación
+                  </button>
+                </div>
+              </div>
+              <div id="hint-c" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                <strong>Pista:</strong> Con $y_d(s) = 0$, $E(s) = -Y(s) = \dfrac{-h_{yp}(s)}{1 + h_{yu}(s)h_c(s)}\cdot\dfrac{1}{s^2}$. Sustituye $h_{yp}(s) = -\frac{2}{s+8}$ y aplica $\lim_{s\to 0} s E(s)$.
+              </div>
+              <div id="feedback-c" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+            </div>
+          </div>
+
+          <details class="border-t border-slate-200">
+            <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-slate-50/80 hover:bg-slate-100 transition text-sm font-bold text-blue-700">
+              <span>Ver desarrollo paso a paso (c)</span>
+              <svg class="chevron-icon w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-5 py-4 space-y-3 text-sm text-slate-700 border-t border-slate-100">
+              <p><strong>1. Expresión del error $E(s)$ ante perturbación $P(s) = 1/s^2$ ($Y_d(s) = 0$):</strong></p>
+              $$E(s) = -Y(s) = \frac{-h_{yp}(s)}{1 + h_{yu}(s)h_c(s)} \cdot \frac{1}{s^2} = \frac{\frac{2}{s+8}}{1 + \frac{10k_c(s+k_i)}{s(s+8)}} \cdot \frac{1}{s^2} = \frac{2s}{s(s+8) + 10k_c(s+k_i)} \cdot \frac{1}{s^2}$$
+              <p><strong>2. Aplicación del Teorema del Valor Final:</strong></p>
+              $$e_{ss} = \lim_{s\to 0} s\,E(s) = \lim_{s\to 0} \frac{2}{s^2 + (8 + 10k_c)s + 10k_c k_i} = \frac{2}{10k_c k_i} = \frac{2}{10000} = 0.0002$$
+              <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-950 text-xs">
+                <strong>Nota:</strong> Gracias al polo en el origen del controlador PI, el error ante una perturbación que crece indefinidamente como rampa $p(t) = t$ se mantiene acotado en un valor constante muy pequeño ($2\times 10^{-4}$).
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ===============================================================
+             INCISO D: VALIDEZ DE EXPRESIONES ESTÁNDAR DE 2DO ORDEN
+             =============================================================== -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-blue-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">d</span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                  ¿Es posible usar las expresiones vistas en clases para determinar el $S.P.$ y el $t_s(5\%)$ de la respuesta en lazo cerrado ante un escalón en la referencia?
+                </h3>
+              </div>
+              <span id="status-d" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 shrink-0">Pendiente</span>
+            </div>
+
+            <!-- Autoevaluación selección múltiple (d) -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Autoevaluación · Selecciona la respuesta justificada</p>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-300 bg-white hover:border-blue-400 cursor-pointer text-xs sm:text-sm font-medium">
+                  <input type="radio" name="quiz-d" value="si" class="accent-blue-700" />
+                  <span>Sí, porque el denominador es de segundo orden con polos complejos conjugados.</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-300 bg-white hover:border-blue-400 cursor-pointer text-xs sm:text-sm font-medium">
+                  <input type="radio" name="quiz-d" value="no-cero" class="accent-blue-700" />
+                  <span>No, porque $h_{yy_d}(s)$ tiene un cero introducido por el controlador PI.</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-300 bg-white hover:border-blue-400 cursor-pointer text-xs sm:text-sm font-medium">
+                  <input type="radio" name="quiz-d" value="no-inestable" class="accent-blue-700" />
+                  <span>No, porque el sistema en lazo cerrado es inestable.</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="checkIncisoD()" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm">
+                  Verificar
+                </button>
+                <button onclick="comparePureSecondOrder()" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold transition">
+                  ▶ Comparar con 2do orden puro en simulador
+                </button>
+              </div>
+              <div id="feedback-d" class="hidden p-3 rounded-lg text-xs font-semibold leading-relaxed"></div>
+            </div>
+          </div>
+
+          <details class="border-t border-slate-200">
+            <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between bg-slate-50/80 hover:bg-slate-100 transition text-sm font-bold text-blue-700">
+              <span>Ver desarrollo paso a paso (d)</span>
+              <svg class="chevron-icon w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="px-5 py-4 space-y-3 text-sm text-slate-700 border-t border-slate-100">
+              <p>
+                <strong>No es posible.</strong> Las fórmulas estándar de $S.P. = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$ y $t_s(5\%) \approx \frac{3}{\zeta\omega_n}$ se deducen exclusivamente para un <strong>sistema de segundo orden sin ceros</strong>.
+              </p>
+              <p>
+                En este caso, el controlador PI introduce un cero finito en $s = -k_i = -74.96$ dentro del numerador de $h_{yy_d}(s)$. Como este cero está muy cerca de la parte real de los polos dominantes ($\sigma = -70.7$), suma una componente derivativa importante que <strong>dispara el sobrepaso real a $\approx 20.8\%$</strong>, muy por encima del $\approx 4.3\%$ que predeciría la fórmula estándar sin ceros.
+              </p>
+            </div>
+          </details>
+        </section>
+
+      </div>
+
+      <!-- =================================================================
+           COLUMNA DERECHA (5 cols, STICKY): SIMULADOR EN VIVO CONECTADO
+           ================================================================= -->
+      <aside id="simulator-panel" class="lg:col-span-5 lg:sticky lg:top-5 space-y-4">
+        <div id="simulator-card" class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-5 space-y-4">
+
+          <!-- Encabezado Simulador y Selector de Escenario -->
+          <div class="space-y-3 border-b border-slate-100 pb-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                Simulador en Vivo (RK4)
+              </h2>
+              <button onclick="loadOptimalDesign(false)"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-800 text-[11px] font-bold transition">
+                Restaurar diseño óptimo
+              </button>
+            </div>
+
+            <!-- 2 Pestañas de Escenario -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button id="scen-btn-ref" onclick="setScenario('ref', false)"
+                class="py-2 px-2 rounded-lg text-[11px] font-bold transition bg-white text-blue-700 shadow-sm">
+                Escalón en Ref. $y_d(t)=u(t)$
+              </button>
+              <button id="scen-btn-dist" onclick="setScenario('dist', false)"
+                class="py-2 px-2 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900">
+                Rampa en Perturb. $p(t)=t$
+              </button>
+            </div>
+          </div>
+
+          <!-- Sliders Interactivos kc y ki -->
+          <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold mb-1">
+                <label for="slider-kc" class="text-slate-700">Ganancia proporcional $k_c$:</label>
+                <span id="val-kc" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-sky-300">13.34</span>
+              </div>
+              <input id="slider-kc" type="range" min="1" max="30" step="0.02" value="13.34"
+                oninput="onSliderChange()" class="w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold mb-1">
+                <label for="slider-ki" class="text-slate-700">Parámetro integral $k_i$ (cero en $-k_i$):</label>
+                <span id="val-ki" class="font-mono-num px-2 py-0.5 rounded bg-slate-900 text-amber-300">74.96</span>
+              </div>
+              <input id="slider-ki" type="range" min="5" max="200" step="0.04" value="74.96"
+                oninput="onSliderChange()" class="w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+            </div>
+
+            <!-- Checkbox 2do orden puro -->
+            <div id="pure-toggle-wrap" class="pt-1 flex items-center justify-between border-t border-slate-200">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="chk-pure" type="checkbox" checked onchange="updateSimulator()" class="w-4 h-4 accent-blue-700 rounded cursor-pointer" />
+                <span>Mostrar 2do orden puro (sin cero)</span>
+              </label>
+              <span class="text-[10px] font-bold text-slate-500">Banda ±5%</span>
+            </div>
+          </div>
+
+          <!-- Gráfico 1: Respuesta Temporal RK4 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <h3 id="time-chart-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                1. Respuesta al Escalón $y(t)$
+              </h3>
+              <span id="time-chart-sub" class="text-[11px] font-mono-num font-bold text-blue-700">t ∈ [0, 120] ms</span>
+            </div>
+            <div class="w-full h-[215px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+              <canvas id="canvas-time" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Gráfico 2: Mapa de Polos y Ceros -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                2. Mapa de Polos y Ceros (Plano $s$)
+              </h3>
+              <div class="flex items-center gap-2.5 text-[10px] font-bold text-slate-600">
+                <span class="text-blue-700">× Polos L.C.</span>
+                <span class="text-amber-600">○ Cero ($-k_i$)</span>
+              </div>
+            </div>
+            <div class="w-full h-[195px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+              <canvas id="canvas-pz" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Panel de Métricas en Vivo -->
+          <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Métricas en Tiempo Real</span>
+              <span id="m-zero" class="font-mono-num text-[11px] font-bold text-amber-300">Cero: s = -74.96</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Polos L.C.:</span>
+              <span id="m-poles" class="font-mono-num font-bold text-slate-100">-70.70 ± 70.72j</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div class="p-2 rounded-lg bg-slate-800/90 border border-slate-700">
+                <span class="text-[10px] text-slate-400 block">S.P. Real vs Sin Cero</span>
+                <span id="m-sp" class="font-mono-num font-extrabold text-sky-300">20.8% vs 4.3%</span>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-800/90 border border-slate-700">
+                <span class="text-[10px] text-slate-400 block">ts(5%) Real vs Teórico</span>
+                <span id="m-ts" class="font-mono-num font-extrabold text-emerald-400">51.2 vs 42.4 ms</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-800">
+              <span class="text-slate-400">Error estacionario ($e_{ss}$) escenario actual:</span>
+              <span id="m-ess" class="font-mono-num font-extrabold text-amber-300">0.0000</span>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    const simState = {
+      kc: 13.34,
+      ki: 74.96,
+      scenario: 'ref' // 'ref' | 'dist'
+    };
+
+    const quizState = {
+      a: false,
+      b: false,
+      c: false,
+      d: false
+    };
+
+    // =========================================================================
+    // PARSER NUMÉRICO (DECIMALES, FRACCIONES, NOTACIÓN CIENTÍFICA)
+    // =========================================================================
+    function parseMathInput(raw) {
+      if (!raw || typeof raw !== 'string') return NaN;
+      const cleaned = raw.trim().replace(/,/g, '.').replace(/\s+/g, '');
+      if (/^[+-]?\d+(\.\d+)?\/[+-]?\d+(\.\d+)?$/.test(cleaned)) {
+        const [num, den] = cleaned.split('/').map(Number);
+        return den === 0 ? NaN : num / den;
+      }
+      const val = Number(cleaned);
+      return Number.isFinite(val) ? val : NaN;
+    }
+
+    // =========================================================================
+    // AUTOEVALUACIÓN Y PROGRESO
+    // =========================================================================
+    function updateProgressUI() {
+      const done = Object.values(quizState).filter(Boolean).length;
+      document.getElementById('progress-text').textContent = `${done} / 4 incisos completados`;
+      document.getElementById('progress-bar').style.width = `${(done / 4) * 100}%`;
+    }
+
+    function setBadge(id, ok) {
+      const el = document.getElementById(`status-${id}`);
+      if (ok) {
+        el.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0';
+        el.textContent = '✓ Correcto';
+      } else {
+        el.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 shrink-0';
+        el.textContent = '✕ Revisar';
+      }
+    }
+
+    function showFeedback(id, ok, html) {
+      const box = document.getElementById(`feedback-${id}`);
+      box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900',
+        'bg-rose-50', 'border-rose-200', 'text-rose-900', 'border');
+      box.classList.add('border');
+      if (ok) {
+        box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+      } else {
+        box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+      }
+      box.innerHTML = html;
+      renderMathInTarget(box);
+    }
+
+    function toggleHint(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+      if (!el.classList.contains('hidden')) renderMathInTarget(el);
+    }
+
+    function checkIncisoA() {
+      const kc = parseMathInput(document.getElementById('input-a-kc').value);
+      const ki = parseMathInput(document.getElementById('input-a-ki').value);
+      if (isNaN(kc) || isNaN(ki)) {
+        showFeedback('a', false, 'Ingresa valores numéricos válidos para $k_c$ y $k_i$.');
+        return;
+      }
+      const okKc = Math.abs(kc - 13.34) <= 0.05;
+      const okKi = Math.abs(ki - 74.96) <= 0.1;
+      const ok = okKc && okKi;
+      quizState.a = ok;
+      setBadge('a', ok);
+      if (ok) {
+        showFeedback('a', true, '¡Correcto! Con $k_c = 13.34$ y $k_i = 74.96$ las raíces de lazo cerrado se ubican exactamente en $-70.7 \\pm 70.7214j$.');
+      } else {
+        showFeedback('a', false, 'Revisa la igualación de coeficientes: $8 + 10k_c = 141.4$ y $10k_c k_i = 10000$.');
+      }
+      updateProgressUI();
+    }
+
+    function checkIncisoB() {
+      const val = parseMathInput(document.getElementById('input-b').value);
+      if (isNaN(val)) {
+        showFeedback('b', false, 'Ingresa un número válido para $e_{ss}$.');
+        return;
+      }
+      const ok = Math.abs(val) < 1e-6;
+      quizState.b = ok;
+      setBadge('b', ok);
+      if (ok) {
+        showFeedback('b', true, '¡Exacto! El integrador del PI hace al sistema Tipo 1, logrando $e_{ss} = 0$ ante escalón en la referencia.');
+      } else {
+        showFeedback('b', false, 'No coincide. Recuerda que al tener un polo en el origen ($1/s$) en $l(s)$, el error estacionario ante escalón es cero.');
+      }
+      updateProgressUI();
+    }
+
+    function checkIncisoC() {
+      const val = parseMathInput(document.getElementById('input-c').value);
+      if (isNaN(val)) {
+        showFeedback('c', false, 'Ingresa un valor numérico válido (ej. <code>0.0002</code>, <code>2e-4</code> o <code>2/10000</code>).');
+        return;
+      }
+      const ok = Math.abs(val - 0.0002) <= 1e-5;
+      quizState.c = ok;
+      setBadge('c', ok);
+      if (ok) {
+        showFeedback('c', true, '¡Excelente! $e_{ss} = \\dfrac{2}{10k_c k_i} = \\dfrac{2}{10000} = 0.0002$.');
+      } else {
+        showFeedback('c', false, 'Revisa el límite: $e_{ss} = \\dfrac{2}{10k_c k_i}$ con $10k_c k_i = 10000$.');
+      }
+      updateProgressUI();
+    }
+
+    function checkIncisoD() {
+      const sel = document.querySelector('input[name="quiz-d"]:checked');
+      if (!sel) {
+        showFeedback('d', false, 'Selecciona una opción antes de verificar.');
+        return;
+      }
+      const ok = sel.value === 'no-cero';
+      quizState.d = ok;
+      setBadge('d', ok);
+      if (ok) {
+        showFeedback('d', true, '¡Correcto! El cero del PI en $s = -74.96$ está muy cerca de los polos ($-70.7$) y eleva el sobrepaso real de $4.3\\%$ a $\\approx 20.8\\%$.');
+      } else if (sel.value === 'si') {
+        showFeedback('d', false, 'Incorrecto. Aunque el denominador sea de 2do orden, el numerador de $h_{yy_d}(s)$ contiene un cero finito ($s = -k_i$) que invalida las fórmulas estándar.');
+      } else {
+        showFeedback('d', false, 'Incorrecto. El sistema es completamente estable (polos en $-70.7 \\pm 70.72j$), pero tiene un cero adicional.');
+      }
+      updateProgressUI();
+    }
+
+    function resetAllQuiz() {
+      ['a', 'b', 'c', 'd'].forEach(id => {
+        quizState[id] = false;
+        const b = document.getElementById(`status-${id}`);
+        b.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 shrink-0';
+        b.textContent = 'Pendiente';
+        document.getElementById(`feedback-${id}`).classList.add('hidden');
+        const h = document.getElementById(`hint-${id}`);
+        if (h) h.classList.add('hidden');
+      });
+      ['input-a-kc', 'input-a-ki', 'input-b', 'input-c'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.querySelectorAll('input[name="quiz-d"]').forEach(r => { r.checked = false; });
+      updateProgressUI();
+    }
+
+    // =========================================================================
+    // CONTROLES DEL SIMULADOR
+    // =========================================================================
+    function flashSimulator(scrollOnMobile) {
+      const card = document.getElementById('simulator-card');
+      card.classList.remove('sim-flash');
+      void card.offsetWidth;
+      card.classList.add('sim-flash');
+      if (scrollOnMobile && window.innerWidth < 1024) {
+        document.getElementById('simulator-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function loadOptimalDesign(scrollOnMobile) {
+      simState.kc = 13.34;
+      simState.ki = 74.96;
+      document.getElementById('slider-kc').value = 13.34;
+      document.getElementById('slider-ki').value = 74.96;
+      updateSimulator();
+      flashSimulator(scrollOnMobile);
+    }
+
+    function setScenario(scen, scrollOnMobile) {
+      simState.scenario = scen;
+      const btnRef = document.getElementById('scen-btn-ref');
+      const btnDist = document.getElementById('scen-btn-dist');
+      const pureWrap = document.getElementById('pure-toggle-wrap');
+
+      if (scen === 'ref') {
+        btnRef.className = 'py-2 px-2 rounded-lg text-[11px] font-bold transition bg-white text-blue-700 shadow-sm';
+        btnDist.className = 'py-2 px-2 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900';
+        pureWrap.classList.remove('hidden');
+        document.getElementById('time-chart-title').textContent = '1. Respuesta al Escalón y(t)';
+      } else {
+        btnDist.className = 'py-2 px-2 rounded-lg text-[11px] font-bold transition bg-white text-purple-700 shadow-sm';
+        btnRef.className = 'py-2 px-2 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900';
+        pureWrap.classList.add('hidden');
+        document.getElementById('time-chart-title').textContent = '1. Error e(t) ante Perturbación Rampa';
+      }
+      updateSimulator();
+      if (scrollOnMobile) flashSimulator(true);
+    }
+
+    function comparePureSecondOrder() {
+      document.getElementById('chk-pure').checked = true;
+      simState.kc = 13.34;
+      simState.ki = 74.96;
+      document.getElementById('slider-kc').value = 13.34;
+      document.getElementById('slider-ki').value = 74.96;
+      setScenario('ref', true);
+    }
+
+    function onSliderChange() {
+      simState.kc = parseFloat(document.getElementById('slider-kc').value);
+      simState.ki = parseFloat(document.getElementById('slider-ki').value);
+      updateSimulator();
+    }
+
+    // =========================================================================
+    // INTEGRACIÓN NUMÉRICA RK4 EXACTA
+    // =========================================================================
+    function simulateRefRK4(kc, ki, tMax = 0.12, dt = 0.0002) {
+      const a1 = 8 + 10 * kc;
+      const a0 = 10 * kc * ki;
+      const steps = Math.round(tMax / dt);
+      const t = new Array(steps + 1);
+      const yPure = new Array(steps + 1);
+      const yReal = new Array(steps + 1);
+
+      let x1 = 0, x2 = 0;
+      const deriv = (s1, s2) => [s2, -a0 * s1 - a1 * s2 + a0];
+
+      for (let i = 0; i <= steps; i++) {
+        t[i] = i * dt;
+        yPure[i] = x1;
+        yReal[i] = x1 + x2 / ki;
+        if (i < steps) {
+          const k1 = deriv(x1, x2);
+          const k2 = deriv(x1 + 0.5 * dt * k1[0], x2 + 0.5 * dt * k1[1]);
+          const k3 = deriv(x1 + 0.5 * dt * k2[0], x2 + 0.5 * dt * k2[1]);
+          const k4 = deriv(x1 + dt * k3[0], x2 + dt * k3[1]);
+          x1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          x2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        }
+      }
+      return { t, yPure, yReal };
+    }
+
+    function simulateDistRampRK4(kc, ki, tMax = 0.12, dt = 0.0002) {
+      const a1 = 8 + 10 * kc;
+      const a0 = 10 * kc * ki;
+      const steps = Math.round(tMax / dt);
+      const t = new Array(steps + 1);
+      const e = new Array(steps + 1);
+
+      let z1 = 0, z2 = 0;
+      const deriv = (s1, s2) => [s2, -a0 * s1 - a1 * s2 + 2];
+
+      for (let i = 0; i <= steps; i++) {
+        t[i] = i * dt;
+        e[i] = z1;
+        if (i < steps) {
+          const k1 = deriv(z1, z2);
+          const k2 = deriv(z1 + 0.5 * dt * k1[0], z2 + 0.5 * dt * k1[1]);
+          const k3 = deriv(z1 + 0.5 * dt * k2[0], z2 + 0.5 * dt * k2[1]);
+          const k4 = deriv(z1 + dt * k3[0], z2 + dt * k3[1]);
+          z1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+          z2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        }
+      }
+      return { t, e, eInf: 2 / a0 };
+    }
+
+    function computeTs5(tArr, yArr) {
+      for (let i = yArr.length - 1; i >= 0; i--) {
+        if (Math.abs(yArr[i] - 1.0) > 0.05) {
+          return i < yArr.length - 1 ? tArr[i + 1] : tArr[i];
+        }
+      }
+      return 0;
+    }
+
+    // =========================================================================
+    // RENDERIZADO HiDPI EN CANVAS
+    // =========================================================================
+    function setupCanvas(id) {
+      const canvas = document.getElementById(id);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function drawTimeCanvas(refSim, distSim) {
+      const { ctx, W, H } = setupCanvas('canvas-time');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 18, right: 16, bottom: 30, left: 48 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const tMax = 0.12;
+      const mapX = tv => pad.left + (tv / tMax) * plotW;
+
+      if (simState.scenario === 'ref') {
+        const showPure = document.getElementById('chk-pure').checked;
+        let maxVal = 1.25;
+        for (let i = 0; i < refSim.yReal.length; i++) {
+          if (refSim.yReal[i] > maxVal) maxVal = refSim.yReal[i];
+        }
+        const yMin = -0.05;
+        const yMax = Math.max(1.35, maxVal + 0.12);
+        const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+        // Banda ±5%
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.fillRect(pad.left, mapY(1.05), plotW, mapY(0.95) - mapY(1.05));
+
+        // Grilla Y
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 4; i++) {
+          const v = yMin + (i / 4) * (yMax - yMin);
+          const py = mapY(v);
+          ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+          ctx.fillText(v.toFixed(2), pad.left - 5, py);
+        }
+
+        // Grilla X (ms)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [0, 0.03, 0.06, 0.09, 0.12].forEach(tv => {
+          const px = mapX(tv);
+          ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+          ctx.fillText(`${(tv * 1000).toFixed(0)}ms`, px, pad.top + plotH + 5);
+        });
+
+        // Línea y = 1
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pad.left, mapY(1)); ctx.lineTo(pad.left + plotW, mapY(1)); ctx.stroke();
+        ctx.restore();
+
+        // Curva 2do orden puro
+        if (showPure) {
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < refSim.t.length; i++) {
+            const px = mapX(refSim.t[i]), py = mapY(refSim.yPure[i]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Curva real con cero del PI
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i < refSim.t.length; i++) {
+          const px = mapX(refSim.t[i]), py = mapY(refSim.yReal[i]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      } else {
+        // Escenario perturbación rampa: e(t) en unidades de 10^-4
+        let maxE = distSim.eInf * 1.25;
+        for (let i = 0; i < distSim.e.length; i++) {
+          if (distSim.e[i] > maxE) maxE = distSim.e[i];
+        }
+        const yMin = 0;
+        const yMax = Math.max(1e-5, maxE * 1.15);
+        const mapY = ev => pad.top + plotH - ((ev - yMin) / (yMax - yMin)) * plotH;
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9.5px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 4; i++) {
+          const v = (i / 4) * yMax;
+          const py = mapY(v);
+          ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+          ctx.fillText(v.toExponential(1), pad.left - 5, py);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [0, 0.03, 0.06, 0.09, 0.12].forEach(tv => {
+          const px = mapX(tv);
+          ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+          ctx.fillText(`${(tv * 1000).toFixed(0)}ms`, px, pad.top + plotH + 5);
+        });
+
+        // Línea punteada e_ss teórico
+        const pyInf = mapY(distSim.eInf);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(pad.left, pyInf); ctx.lineTo(pad.left + plotW, pyInf); ctx.stroke();
+        ctx.restore();
+
+        // Curva e(t)
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i < distSim.t.length; i++) {
+          const px = mapX(distSim.t[i]), py = mapY(distSim.e[i]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    function drawPZCanvas(poles, ki) {
+      const { ctx, W, H } = setupCanvas('canvas-pz');
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 14, right: 16, bottom: 26, left: 42 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const reMin = -220, reMax = 25;
+      const imMin = -140, imMax = 140;
+      const mapX = r => pad.left + ((r - reMin) / (reMax - reMin)) * plotW;
+      const mapY = im => pad.top + plotH - ((im - imMin) / (imMax - imMin)) * plotH;
+
+      const x0 = mapX(0), y0 = mapY(0);
+
+      // Fondos SPI / SPD
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fillRect(pad.left, pad.top, x0 - pad.left, plotH);
+      ctx.fillStyle = '#fef2f2';
+      ctx.fillRect(x0, pad.top, pad.left + plotW - x0, plotH);
+
+      // Ejes
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0); ctx.lineTo(pad.left + plotW, y0);
+      ctx.moveTo(x0, pad.top); ctx.lineTo(x0, pad.top + plotH);
+      ctx.stroke();
+
+      // Marcas numéricas
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      [-200, -150, -100, -50, 0].forEach(r => ctx.fillText(`${r}`, mapX(r), pad.top + plotH + 5));
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [-100, 0, 100].forEach(im => ctx.fillText(`${im}j`, pad.left - 5, mapY(im)));
+
+      // Cero en s = -ki (O naranja)
+      const zx = mapX(Math.max(reMin, -ki));
+      ctx.strokeStyle = '#d97706';
+      ctx.fillStyle = '#fef3c7';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(zx, y0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Polos L.C. (X azules)
+      poles.forEach(p => {
+        const px = mapX(Math.max(reMin, Math.min(reMax, p.re)));
+        const py = mapY(Math.max(imMin, Math.min(imMax, p.im)));
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2.5;
+        const s = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s);
+        ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s);
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN PRINCIPAL DEL SIMULADOR
+    // =========================================================================
+    function updateSimulator() {
+      const kc = simState.kc;
+      const ki = simState.ki;
+      document.getElementById('val-kc').textContent = kc.toFixed(2);
+      document.getElementById('val-ki').textContent = ki.toFixed(2);
+
+      const a1 = 8 + 10 * kc;
+      const a0 = 10 * kc * ki;
+      const wn = Math.sqrt(a0);
+      const zeta = a1 / (2 * wn);
+      const disc = a1 * a1 - 4 * a0;
+
+      let poles = [];
+      let poleStr = '';
+      if (disc < 0) {
+        const re = -a1 / 2;
+        const im = Math.sqrt(-disc) / 2;
+        poles = [{ re, im }, { re, im: -im }];
+        poleStr = `${re.toFixed(2)} ± ${im.toFixed(2)}j`;
+      } else {
+        const p1 = (-a1 + Math.sqrt(disc)) / 2;
+        const p2 = (-a1 - Math.sqrt(disc)) / 2;
+        poles = [{ re: p1, im: 0 }, { re: p2, im: 0 }];
+        poleStr = `${p1.toFixed(1)}, ${p2.toFixed(1)}`;
+      }
+
+      const refSim = simulateRefRK4(kc, ki);
+      const distSim = simulateDistRampRK4(kc, ki);
+
+      // Métricas
+      let maxReal = 0;
+      for (let i = 0; i < refSim.yReal.length; i++) {
+        if (refSim.yReal[i] > maxReal) maxReal = refSim.yReal[i];
+      }
+      const spReal = Math.max(0, (maxReal - 1) * 100);
+      const spTheo = zeta < 1 ? 100 * Math.exp((-Math.PI * zeta) / Math.sqrt(1 - zeta * zeta)) : 0;
+      const tsRealMs = computeTs5(refSim.t, refSim.yReal) * 1000;
+      const tsTheoMs = (3 / (zeta * wn)) * 1000;
+
+      document.getElementById('m-zero').textContent = `Cero: s = -${ki.toFixed(2)}`;
+      document.getElementById('m-poles').textContent = poleStr;
+      document.getElementById('m-sp').textContent = `${spReal.toFixed(1)}% vs ${spTheo.toFixed(1)}%`;
+      document.getElementById('m-ts').textContent = `${tsRealMs.toFixed(1)} vs ${tsTheoMs.toFixed(1)} ms`;
+      document.getElementById('m-ess').textContent = simState.scenario === 'ref'
+        ? '0.0000'
+        : distSim.eInf.toFixed(5);
+
+      drawTimeCanvas(refSim, distSim);
+      drawPZCanvas(poles, ki);
+    }
+
+    // =========================================================================
+    // KATEX E INICIALIZACIÓN
+    // =========================================================================
+    function renderMathInTarget(target) {
+      if (window.renderMathInElement) {
+        renderMathInElement(target, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    window.addEventListener('resize', updateSimulator);
+    window.addEventListener('load', () => {
+      renderMathInTarget(document.body);
+      updateProgressUI();
+      updateSimulator();
+    });
+  </script>
+</body>
+</html>
