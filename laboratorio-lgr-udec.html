@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Interactivo: Lugar Geométrico de las Raíces (L.G.R.) — Sistemas de Control (547 353, UdeC)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.15rem 0;
+      margin: 0.2rem 0;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       ENCABEZADO INSTITUCIONAL Y SELECTOR DE PRESETS DE CERTAMEN
+       ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <a href="index.html"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition normal-case">
+              ← Índice
+            </a>
+            <span>Universidad de Concepción · Depto. Ing. Eléctrica · 547 353</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight mt-1">
+            Laboratorio Interactivo: Lugar Geométrico de las Raíces (L.G.R.)
+          </h1>
+        </div>
+        <div class="text-xs text-slate-300 bg-slate-800/90 border border-slate-700 px-3.5 py-2 rounded-xl self-start md:self-auto">
+          <span class="font-bold text-white block">Módulo 4 · Capítulo 5</span>
+          Motor Polinomial Durand-Kerner + RK4 / Diferencias
+        </div>
+      </div>
+
+      <!-- Barra de Presets Rápidos -->
+      <div class="flex flex-wrap gap-1.5 pt-1" id="preset-bar">
+        <button data-preset="c2022" onclick="loadPreset('c2022')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow">
+          1. Certamen 2022 (Prob. II)
+        </button>
+        <button data-preset="c2023a" onclick="loadPreset('c2023a')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          2. Certamen 2023-1 (III.a - PI)
+        </button>
+        <button data-preset="c2023b" onclick="loadPreset('c2023b')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          3. Certamen 2023-1 (III.b - Complejos)
+        </button>
+        <button data-preset="c2023c" onclick="loadPreset('c2023c')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          4. Certamen 2023-1 (III.c - Discreto k&lt;0)
+        </button>
+        <button data-preset="ayu11" onclick="loadPreset('ayu11')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          5. Ayudantía 11 (Servomecanismo)
+        </button>
+        <button data-preset="custom" onclick="loadPreset('custom')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-amber-300 border border-amber-500/40 hover:bg-slate-700">
+          6. Modo Libre (Personalizado)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL (2 COLUMNAS EN ESCRITORIO)
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- =================================================================
+           COLUMNA IZQUIERDA (7 cols): PLANO COMPLEJO + RESPUESTA AL ESCALÓN
+           ================================================================= -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Tarjeta del Plano Complejo L.G.R. -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 id="lgr-title" class="text-sm sm:text-base font-extrabold text-slate-900">
+                Plano Complejo $s$ — Lugar Geométrico de las Raíces
+              </h2>
+              <div id="tf-display" class="text-xs sm:text-sm text-slate-700 mt-0.5 overflow-x-auto"></div>
+            </div>
+
+            <!-- Controles de Zoom -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="zoomCanvas(0.75)" title="Acercar"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-200 transition">
+                +
+              </button>
+              <button onclick="zoomCanvas(1.33)" title="Alejar"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-200 transition">
+                −
+              </button>
+              <button onclick="autoFitView()" title="Auto-ajustar vista"
+                class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">
+                Auto-ajustar
+              </button>
+            </div>
+          </div>
+
+          <!-- Contenedor Canvas HiDPI + Cuadro Flotante Inspector de Ángulo -->
+          <div class="relative w-full h-[390px] sm:h-[440px] rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+            <canvas id="canvas-lgr" class="w-full h-full block cursor-crosshair"></canvas>
+
+            <!-- Cuadro flotante para Inspector de Ángulo -->
+            <div id="angle-hud"
+              class="hidden absolute top-3 left-3 max-w-[270px] bg-slate-900/95 text-white p-3 rounded-xl shadow-lg border border-slate-700 text-xs space-y-1 pointer-events-none">
+            </div>
+
+            <!-- Indicación de arrastre -->
+            <div class="absolute bottom-2 right-2 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] font-semibold text-slate-600 pointer-events-none">
+              Arrastra polos (×) o ceros (○) para deformar el L.G.R.
+            </div>
+          </div>
+
+          <!-- Leyenda del plano -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 pt-0.5">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1"><span class="text-slate-800 font-extrabold text-sm">×</span> Polos L.A.</span>
+              <span class="flex items-center gap-1"><span class="text-violet-600 font-extrabold text-sm">○</span> Ceros L.A.</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rotate-45 bg-blue-600 border border-white shadow"></span> Polos L.C. (k actual)</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 bg-amber-500"></span> Ruptura (R7)</span>
+            </div>
+            <span id="view-bounds-label" class="font-mono-num text-[10px] text-slate-400"></span>
+          </div>
+        </section>
+
+        <!-- Tarjeta de Respuesta al Escalón en Vivo -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <h2 id="step-title" class="text-sm font-extrabold text-slate-900">
+                Respuesta al Escalón Unitario en Lazo Cerrado $y(t)$
+              </h2>
+              <p id="step-subtitle" class="text-[11px] text-slate-500">
+                Simulación en vivo para la ganancia $k$ seleccionada sobre el L.G.R.
+              </p>
+            </div>
+            <span id="step-status-note" class="text-xs font-mono-num font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+              k = 1.00
+            </span>
+          </div>
+
+          <div class="w-full h-[220px] rounded-xl bg-slate-50 border border-slate-200 p-1.5">
+            <canvas id="canvas-step" class="w-full h-full block"></canvas>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- =================================================================
+           COLUMNA DERECHA (5 cols): CONTROLES, EDITOR Y 12 REGLAS UDEC
+           ================================================================= -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Tarjeta 1: Dominio, Signo de Ganancia, Slider k y Estado en Vivo -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <!-- Toggles Dominio y Signo -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Dominio</span>
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="btn-dom-s" onclick="setDomain('s')"
+                  class="py-1.5 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm">
+                  Plano $s$
+                </button>
+                <button id="btn-dom-z" onclick="setDomain('z')"
+                  class="py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                  Plano $z$
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Signo de $k$</span>
+              <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="btn-sign-pos" onclick="setGainSign(1)"
+                  class="py-1.5 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm">
+                  $k > 0$
+                </button>
+                <button id="btn-sign-neg" onclick="setGainSign(-1)"
+                  class="py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                  $k < 0$ (R11)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Control de Ganancia k (Slider logarítmico + numérico exacto) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="slider-k" class="text-xs font-extrabold text-slate-800">Ganancia actual $k$:</label>
+              <div class="flex items-center gap-1.5">
+                <input id="input-k-exact" type="number" step="0.01" value="1.00"
+                  oninput="onExactKInput(this.value)"
+                  class="w-24 px-2 py-1 rounded-lg border border-slate-300 bg-white text-right font-mono-num text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+            <input id="slider-k" type="range" min="0" max="1000" step="1" value="380"
+              oninput="onSliderKInput(this.value)"
+              class="w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[10px] font-mono-num text-slate-500">
+              <span id="k-slider-min">0</span>
+              <span>Escala logarítmica</span>
+              <span id="k-slider-max">200</span>
+            </div>
+          </div>
+
+          <!-- Estado en Vivo y Raíces Actuales en Lazo Cerrado -->
+          <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Estado en Lazo Cerrado</span>
+              <span id="live-stab-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                ESTABLE
+              </span>
+            </div>
+            <div id="live-dominant-info" class="text-[11px] font-mono-num text-slate-300"></div>
+            <div id="live-roots-list" class="grid grid-cols-1 gap-1 font-mono-num text-xs"></div>
+          </div>
+
+          <!-- Capas Pedagógicas Activables -->
+          <div class="space-y-2 pt-1">
+            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Capas Pedagógicas</span>
+            <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+                <input id="chk-r4" type="checkbox" checked onchange="drawLGR()" class="accent-blue-600 w-3.5 h-3.5" />
+                <span>Regla 4: Eje real</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+                <input id="chk-r9" type="checkbox" checked onchange="drawLGR()" class="accent-amber-500 w-3.5 h-3.5" />
+                <span>Regla 9: Asíntotas</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+                <input id="chk-r7" type="checkbox" checked onchange="drawLGR()" class="accent-amber-600 w-3.5 h-3.5" />
+                <span>Regla 7: Ruptura</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-violet-50 border border-violet-200 cursor-pointer hover:bg-violet-100 text-violet-900">
+                <input id="chk-inspector" type="checkbox" onchange="toggleInspector()" class="accent-violet-600 w-3.5 h-3.5" />
+                <span>Inspector de Ángulo</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta 2: Editor de Polos, Ceros y Ganancia Interna k' -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Editor de Polos, Ceros y $k'$
+            </h3>
+            <div class="flex items-center gap-1.5 text-xs">
+              <label for="input-kprime" class="font-bold text-slate-600">$k'$ =</label>
+              <input id="input-kprime" type="number" step="0.5" min="0.1" value="1"
+                oninput="onKPrimeChange(this.value)"
+                class="w-16 px-2 py-0.5 rounded border border-slate-300 font-mono-num text-xs font-bold text-right" />
+            </div>
+          </div>
+
+          <!-- Botones rápidos de edición -->
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="addRealPole()" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition">
+              + Polo real
+            </button>
+            <button onclick="addComplexPolePair()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+              + Par complejo
+            </button>
+            <button onclick="addRealZero()" class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold transition">
+              + Cero real
+            </button>
+            <button onclick="clearPolesZeros()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition ml-auto">
+              Limpiar
+            </button>
+          </div>
+
+          <!-- Lista editable de polos y ceros -->
+          <div id="pz-editor-list" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-1"></div>
+        </section>
+
+        <!-- Tarjeta 3: Tabla Automática de las 12 Reglas de Construcción UdeC -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              12 Reglas de Construcción del L.G.R. (UdeC)
+            </h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Cálculo en vivo</span>
+          </div>
+          <div class="overflow-x-auto max-h-[360px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <tbody id="rules-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE PRESETS REALES (CERTÁMENES Y AYUDANTÍAS UDEC)
+    // =========================================================================
+    const PRESETS = {
+      c2022: {
+        name: 'Certamen 2022 (Prob. II)',
+        domain: 's',
+        kSign: 1,
+        kPrime: 1,
+        kInit: 10,
+        kMaxSweep: 200,
+        poles: [
+          { re: -1, im: 0 },
+          { re: -2, im: 0 },
+          { re: -3, im: 0 }
+        ],
+        zeros: []
+      },
+      c2023a: {
+        name: 'Certamen 2023-1 (Prob. III.a - PI)',
+        domain: 's',
+        kSign: 1,
+        kPrime: 15,
+        kInit: 0.05,
+        kMaxSweep: 10,
+        poles: [
+          { re: 0, im: 0 },
+          { re: -0.5, im: 0 },
+          { re: -1, im: 0 }
+        ],
+        zeros: [
+          { re: -1 / 3, im: 0 }
+        ]
+      },
+      c2023b: {
+        name: 'Certamen 2023-1 (Prob. III.b - Complejos)',
+        domain: 's',
+        kSign: 1,
+        kPrime: 10,
+        kInit: 0.08,
+        kMaxSweep: 5,
+        poles: [
+          { re: 0, im: 0 },
+          { re: -0.9, im: 0.4359 },
+          { re: -0.9, im: -0.4359 }
+        ],
+        zeros: []
+      },
+      c2023c: {
+        name: 'Certamen 2023-1 (Prob. III.c - Discreto k<0)',
+        domain: 'z',
+        kSign: -1,
+        kPrime: 10,
+        kInit: -0.005,
+        kMaxSweep: 0.5,
+        poles: [
+          { re: 0, im: 0 },
+          { re: 0.9048, im: 0 },
+          { re: 1, im: 0 }
+        ],
+        zeros: [
+          { re: 1.095, im: 0 }
+        ]
+      },
+      ayu11: {
+        name: 'Ayudantía 11 (Servomecanismo)',
+        domain: 's',
+        kSign: 1,
+        kPrime: 1,
+        kInit: 40,
+        kMaxSweep: 600,
+        poles: [
+          { re: 0, im: 0 },
+          { re: -3, im: 0 },
+          { re: -8, im: 0 }
+        ],
+        zeros: []
+      },
+      custom: {
+        name: 'Modo Libre (Personalizado)',
+        domain: 's',
+        kSign: 1,
+        kPrime: 1,
+        kInit: 2.0,
+        kMaxSweep: 100,
+        poles: [
+          { re: 0, im: 0 },
+          { re: -2, im: 0 },
+          { re: -4, im: 0 }
+        ],
+        zeros: [
+          { re: -1, im: 0 }
+        ]
+      }
+    };
+
+    // Paleta de colores para ramas del L.G.R.
+    const BRANCH_COLORS = ['#2563eb', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444', '#6366f1'];
+
+    // =========================================================================
+    // ESTADO GLOBAL DEL SIMULADOR
+    // =========================================================================
+    const state = {
+      presetKey: 'c2022',
+      domain: 's',       // 's' | 'z'
+      kSign: 1,          // 1 (k>0) | -1 (k<0)
+      kPrime: 1,
+      kAbs: 10,          // magnitud de k actual
+      kMaxSweep: 200,
+      poles: [],
+      zeros: [],
+      // Vista del plano complejo (en coordenadas matemáticas)
+      view: { cx: -1.5, cy: 0, halfSpan: 3.5 },
+      // Datos precalculados del L.G.R.
+      D: [1],
+      N: [1],
+      branches: [],      // Array de ramas: branches[b] = [{re, im, k}, ...]
+      breakPoints: [],   // [{x, k}]
+      crossings: [],     // [{re, im, k}]
+      asymptotes: null,  // {sigma, angles: []}
+      realSegments: [],  // [[x1, x2], ...]
+      currentRoots: [],  // raíces para k actual
+      // Interacción mouse
+      dragging: null,    // {type: 'pole'|'zero', index, conjIndex}
+      inspectPoint: null // {re, im}
+    };
+
+    // =========================================================================
+    // MOTOR POLINOMIAL Y DURAND-KERNER (PRECISIÓN ALTA)
+    // =========================================================================
+
+    function polyFromRoots(roots) {
+      // Construye polinomio mónico con coeficientes reales en orden descendente [1, ..., c0]
+      let pRe = [1];
+      let pIm = [0];
+      for (const r of roots) {
+        const n = pRe.length;
+        const nextRe = new Array(n + 1).fill(0);
+        const nextIm = new Array(n + 1).fill(0);
+        for (let i = 0; i < n; i++) {
+          // Multiplicar por s
+          nextRe[i] += pRe[i];
+          nextIm[i] += pIm[i];
+          // Restar r * p[i]
+          nextRe[i + 1] -= (pRe[i] * r.re - pIm[i] * r.im);
+          nextIm[i + 1] -= (pRe[i] * r.im + pIm[i] * r.re);
+        }
+        pRe = nextRe;
+        pIm = nextIm;
+      }
+      return pRe;
+    }
+
+    function polyTrim(P, eps = 1e-12) {
+      let idx = 0;
+      while (idx < P.length - 1 && Math.abs(P[idx]) < eps) idx++;
+      return P.slice(idx);
+    }
+
+    function polyAdd(A, B, scaleB = 1) {
+      const len = Math.max(A.length, B.length);
+      const res = new Array(len).fill(0);
+      for (let i = 0; i < A.length; i++) res[len - A.length + i] += A[i];
+      for (let i = 0; i < B.length; i++) res[len - B.length + i] += scaleB * B[i];
+      return res;
+    }
+
+    function polyMul(A, B) {
+      const res = new Array(A.length + B.length - 1).fill(0);
+      for (let i = 0; i < A.length; i++) {
+        for (let j = 0; j < B.length; j++) {
+          res[i + j] += A[i] * B[j];
+        }
+      }
+      return res;
+    }
+
+    function polyDeriv(P) {
+      const deg = P.length - 1;
+      if (deg <= 0) return [0];
+      const res = new Array(deg);
+      for (let i = 0; i < deg; i++) {
+        res[i] = P[i] * (deg - i);
+      }
+      return res;
+    }
+
+    function polyEvalReal(P, x) {
+      let acc = 0;
+      for (let i = 0; i < P.length; i++) acc = acc * x + P[i];
+      return acc;
+    }
+
+    function polyEvalComplex(P, re, im) {
+      let accRe = 0, accIm = 0;
+      for (let i = 0; i < P.length; i++) {
+        const nextRe = accRe * re - accIm * im + P[i];
+        const nextIm = accRe * im + accIm * re;
+        accRe = nextRe;
+        accIm = nextIm;
+      }
+      return { re: accRe, im: accIm };
+    }
+
+    /**
+     * Encuentra todas las raíces complejas de un polinomio real P (orden descendente)
+     * usando fórmulas exactas para grado <= 2 y Durand-Kerner para grado >= 3.
+     */
+    function findRoots(rawP, seedRoots = null) {
+      const P = polyTrim(rawP);
+      const n = P.length - 1;
+      if (n <= 0) return [];
+
+      // Normalizar a mónico
+      const lead = P[0];
+      const M = P.map(c => c / lead);
+
+      if (n === 1) {
+        return [{ re: -M[1], im: 0 }];
+      }
+      if (n === 2) {
+        const b = M[1], c = M[2];
+        const disc = b * b - 4 * c;
+        if (disc >= 0) {
+          const sq = Math.sqrt(disc);
+          return [{ re: (-b + sq) / 2, im: 0 }, { re: (-b - sq) / 2, im: 0 }];
+        } else {
+          const sq = Math.sqrt(-disc);
+          return [{ re: -b / 2, im: sq / 2 }, { re: -b / 2, im: -sq / 2 }];
+        }
+      }
+
+      // Cota de Cauchy para radio inicial
+      let maxCoeff = 0;
+      for (let i = 1; i <= n; i++) {
+        if (Math.abs(M[i]) > maxCoeff) maxCoeff = Math.abs(M[i]);
+      }
+      const radius = 1 + maxCoeff;
+
+      let roots;
+      if (seedRoots && seedRoots.length === n) {
+        roots = seedRoots.map((r, idx) => ({
+          re: r.re + 1e-4 * Math.cos(idx * 1.7 + 0.3),
+          im: r.im + 1e-4 * Math.sin(idx * 1.7 + 0.3)
+        }));
+      } else {
+        roots = [];
+        for (let i = 0; i < n; i++) {
+          const ang = (2 * Math.PI * i) / n + 0.173;
+          roots.push({ re: radius * Math.cos(ang), im: radius * Math.sin(ang) });
+        }
+      }
+
+      for (let iter = 0; iter < 140; iter++) {
+        let maxStep = 0;
+        for (let i = 0; i < n; i++) {
+          const pv = polyEvalComplex(M, roots[i].re, roots[i].im);
+          let denRe = 1, denIm = 0;
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const dRe = roots[i].re - roots[j].re;
+            const dIm = roots[i].im - roots[j].im;
+            const nRe = denRe * dRe - denIm * dIm;
+            const nIm = denRe * dIm + denIm * dRe;
+            denRe = nRe;
+            denIm = nIm;
+          }
+          const denMag2 = denRe * denRe + denIm * denIm;
+          if (denMag2 < 1e-30) continue;
+          const stepRe = (pv.re * denRe + pv.im * denIm) / denMag2;
+          const stepIm = (pv.im * denRe - pv.re * denIm) / denMag2;
+          roots[i].re -= stepRe;
+          roots[i].im -= stepIm;
+          const stepMag = Math.hypot(stepRe, stepIm);
+          if (stepMag > maxStep) maxStep = stepMag;
+        }
+        if (maxStep < 1e-10) break;
+      }
+
+      return roots.map(r => ({
+        re: Math.abs(r.re) < 1e-9 ? 0 : r.re,
+        im: Math.abs(r.im) < 1e-6 ? 0 : r.im
+      }));
+    }
+
+    /**
+     * Empareja un nuevo conjunto de raíces con el paso anterior minimizando la distancia total
+     * para dibujar ramas continuas sin saltos de color.
+     */
+    function matchRootsToPrevious(prev, curr) {
+      const n = prev.length;
+      if (n !== curr.length) return curr;
+      const used = new Array(n).fill(false);
+      const matched = new Array(n);
+
+      // Para n <= 5, búsqueda óptima exacta; para n > 5, greedy por pares más cercanos
+      if (n <= 5) {
+        let bestCost = Infinity;
+        let bestPerm = null;
+        const perm = new Array(n);
+        function dfs(idx, cost) {
+          if (cost >= bestCost) return;
+          if (idx === n) {
+            bestCost = cost;
+            bestPerm = perm.slice();
+            return;
+          }
+          for (let j = 0; j < n; j++) {
+            if (!used[j]) {
+              used[j] = true;
+              perm[idx] = j;
+              const d = Math.hypot(prev[idx].re - curr[j].re, prev[idx].im - curr[j].im);
+              dfs(idx + 1, cost + d);
+              used[j] = false;
+            }
+          }
+        }
+        dfs(0, 0);
+        for (let i = 0; i < n; i++) matched[i] = curr[bestPerm[i]];
+        return matched;
+      } else {
+        for (let i = 0; i < n; i++) {
+          let bestJ = -1, bestD = Infinity;
+          for (let j = 0; j < n; j++) {
+            if (!used[j]) {
+              const d = Math.hypot(prev[i].re - curr[j].re, prev[i].im - curr[j].im);
+              if (d < bestD) { bestD = d; bestJ = j; }
+            }
+          }
+          used[bestJ] = true;
+          matched[i] = curr[bestJ];
+        }
+        return matched;
+      }
+    }
+
+    // =========================================================================
+    // CÁLCULO COMPLETO DEL L.G.R. Y LAS 12 REGLAS UDEC
+    // =========================================================================
+
+    function computeRealAxisSegments() {
+      // Extraer polos y ceros reales (con multiplicidad)
+      const pts = [];
+      state.poles.forEach(p => { if (Math.abs(p.im) < 1e-5) pts.push(p.re); });
+      state.zeros.forEach(z => { if (Math.abs(z.im) < 1e-5) pts.push(z.re); });
+      pts.sort((a, b) => b - a); // de derecha a izquierda
+
+      const segs = [];
+      // Intervalo a la derecha del punto más positivo (0 elementos a la derecha -> par)
+      if (state.kSign < 0) {
+        if (pts.length === 0) segs.push([-Infinity, Infinity]);
+        else segs.push([pts[0], Infinity]);
+      }
+
+      for (let i = 0; i < pts.length; i++) {
+        const countRight = i + 1;
+        const isLGR = (state.kSign > 0) ? (countRight % 2 === 1) : (countRight % 2 === 0);
+        const leftBound = (i + 1 < pts.length) ? pts[i + 1] : -Infinity;
+        const rightBound = pts[i];
+        if (isLGR && rightBound - leftBound > 1e-6) {
+          segs.push([leftBound, rightBound]);
+        }
+      }
+      return segs;
+    }
+
+    function computeBreakPoints() {
+      // N'(s)D(s) - N(s)D'(s) = 0
+      const Np = polyDeriv(state.N);
+      const Dp = polyDeriv(state.D);
+      const B = polyAdd(polyMul(Np, state.D), polyMul(state.N, Dp), -1);
+      const rawRoots = findRoots(B);
+
+      const valid = [];
+      for (const r of rawRoots) {
+        if (Math.abs(r.im) > 1e-3) continue;
+        const x = r.re;
+        const nVal = polyEvalReal(state.N, x);
+        const dVal = polyEvalReal(state.D, x);
+        if (Math.abs(nVal) < 1e-8) continue;
+        const kVal = -dVal / (state.kPrime * nVal);
+        if ((state.kSign > 0 && kVal > 1e-7) || (state.kSign < 0 && kVal < -1e-7)) {
+          // Evitar duplicados cercanos
+          if (!valid.some(v => Math.abs(v.x - x) < 1e-3)) {
+            valid.push({ x, k: kVal });
+          }
+        }
+      }
+      valid.sort((a, b) => a.x - b.x);
+      return valid;
+    }
+
+    function computeAsymptotes() {
+      const np = state.poles.length;
+      const nz = state.zeros.length;
+      const diff = np - nz;
+      if (diff <= 0) return null;
+
+      let sumP = 0, sumZ = 0;
+      state.poles.forEach(p => sumP += p.re);
+      state.zeros.forEach(z => sumZ += z.re);
+      const sigma = (sumP - sumZ) / diff;
+
+      const angles = [];
+      for (let q = 0; q < diff; q++) {
+        let deg = (state.kSign > 0) ? ((2 * q + 1) * 180) / diff : (360 * q) / diff;
+        while (deg > 180) deg -= 360;
+        angles.push(deg);
+      }
+      return { sigma, angles, diff };
+    }
+
+    function isRootUnstable(r) {
+      if (state.domain === 's') return r.re > 1e-5;
+      return Math.hypot(r.re, r.im) > 1 + 1e-5;
+    }
+
+    function recomputeLGR() {
+      state.D = polyFromRoots(state.poles);
+      state.N = polyFromRoots(state.zeros);
+      const np = state.poles.length;
+
+      state.realSegments = computeRealAxisSegments();
+      state.breakPoints = computeBreakPoints();
+      state.asymptotes = computeAsymptotes();
+      state.branches = Array.from({ length: np }, () => []);
+      state.crossings = [];
+
+      if (np === 0) {
+        state.currentRoots = [];
+        updateAllUI();
+        return;
+      }
+
+      // Barrido logarítmico denso de |k|
+      const kGrid = [0];
+      const minLog = -4;
+      const maxLog = Math.log10(Math.max(10, state.kMaxSweep * 10));
+      const steps = 170;
+      for (let i = 0; i <= steps; i++) {
+        kGrid.push(Math.pow(10, minLog + (i / steps) * (maxLog - minLog)));
+      }
+      // Insertar valores cercanos a los puntos de ruptura para nitidez
+      state.breakPoints.forEach(bp => {
+        const ka = Math.abs(bp.k);
+        kGrid.push(ka * 0.98, ka, ka * 1.02);
+      });
+      kGrid.sort((a, b) => a - b);
+
+      let prevRoots = state.poles.map(p => ({ re: p.re, im: p.im }));
+      for (let b = 0; b < np; b++) {
+        state.branches[b].push({ re: prevRoots[b].re, im: prevRoots[b].im, k: 0 });
+      }
+
+      for (let i = 1; i < kGrid.length; i++) {
+        const kVal = state.kSign * kGrid[i];
+        const poly = polyAdd(state.D, state.N, kVal * state.kPrime);
+        const raw = findRoots(poly, prevRoots);
+        const matched = matchRootsToPrevious(prevRoots, raw);
+
+        // Detectar cruces de frontera de estabilidad (Regla 10)
+        for (let b = 0; b < np; b++) {
+          const rPrev = prevRoots[b];
+          const rCurr = matched[b];
+          const uPrev = isRootUnstable(rPrev);
+          const uCurr = isRootUnstable(rCurr);
+          if (uPrev !== uCurr && i > 1) {
+            // Bisección rápida para refinar el cruce
+            let lo = kGrid[i - 1], hi = kGrid[i];
+            let crossRoot = rCurr;
+            for (let it = 0; it < 16; it++) {
+              const mid = 0.5 * (lo + hi);
+              const midPoly = polyAdd(state.D, state.N, state.kSign * mid * state.kPrime);
+              const midRoots = matchRootsToPrevious(prevRoots, findRoots(midPoly, prevRoots));
+              const rMid = midRoots[b];
+              crossRoot = rMid;
+              if (isRootUnstable(rMid) === uPrev) lo = mid; else hi = mid;
+            }
+            const kCr = state.kSign * 0.5 * (lo + hi);
+            // Guardar solo si no es duplicado (parte imaginaria >= 0)
+            if (crossRoot.im >= -1e-3 && !state.crossings.some(c => Math.abs(c.k - kCr) < Math.abs(kCr) * 0.03 + 1e-4)) {
+              state.crossings.push({ re: crossRoot.re, im: Math.abs(crossRoot.im), k: kCr });
+            }
+          }
+          state.branches[b].push({ re: rCurr.re, im: rCurr.im, k: kVal });
+        }
+        prevRoots = matched;
+      }
+
+      updateCurrentK();
+    }
+
+    function updateCurrentK() {
+      const kSigned = state.kSign * state.kAbs;
+      if (state.poles.length === 0) {
+        state.currentRoots = [];
+      } else if (state.kAbs === 0) {
+        state.currentRoots = state.poles.map(p => ({ re: p.re, im: p.im }));
+      } else {
+        const poly = polyAdd(state.D, state.N, kSigned * state.kPrime);
+        state.currentRoots = findRoots(poly);
+      }
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // SIMULACIÓN DE RESPUESTA AL ESCALÓN (RK4 EN s / DIFERENCIAS EN z)
+    // =========================================================================
+
+    function simulateStepContinuous() {
+      const kSigned = state.kSign * state.kAbs;
+      const A = polyTrim(polyAdd(state.D, state.N, kSigned * state.kPrime));
+      const B = polyAdd([0], state.N, kSigned * state.kPrime);
+      const n = A.length - 1;
+      if (n <= 0) return { t: [0, 10], y: [0, 0] };
+
+      const lead = A[0];
+      const a = A.map(c => c / lead); // mónico: [1, a_{n-1}, ..., a_0]
+      // Alinear B a longitud n+1
+      const b = new Array(n + 1).fill(0);
+      for (let i = 0; i < B.length; i++) {
+        const idx = (n + 1) - B.length + i;
+        if (idx >= 0) b[idx] = B[i] / lead;
+      }
+
+      const d0 = b[0]; // feedthrough directo si deg(N)==deg(D)
+      const bRem = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        // bRem[n-1-i] corresponde a x_i (potencia s^i)
+        bRem[n - 1 - i] = b[i + 1] - d0 * a[i + 1];
+      }
+      // Coeficientes a_0..a_{n-1} ordenados por índice de estado x_0..x_{n-1}
+      const aState = new Array(n);
+      for (let i = 0; i < n; i++) aState[i] = a[n - i];
+
+      // Horizonte de tiempo adaptativo
+      let maxPoleMag = 1;
+      let minStableRe = Infinity;
+      state.currentRoots.forEach(r => {
+        const mag = Math.hypot(r.re, r.im);
+        if (mag > maxPoleMag) maxPoleMag = mag;
+        if (r.re < -1e-3 && Math.abs(r.re) < minStableRe) minStableRe = Math.abs(r.re);
+      });
+      const tMax = Number.isFinite(minStableRe)
+        ? Math.max(4, Math.min(20, Math.ceil(6.5 / minStableRe)))
+        : 10;
+
+      const steps = Math.min(2000, Math.max(500, Math.ceil(tMax * maxPoleMag * 12)));
+      const dt = tMax / steps;
+
+      const tArr = new Array(steps + 1);
+      const yArr = new Array(steps + 1);
+      const x = new Array(n).fill(0);
+
+      function deriv(st) {
+        const dx = new Array(n);
+        for (let i = 0; i < n - 1; i++) dx[i] = st[i + 1];
+        let last = 1.0; // escalón unitario u = 1
+        for (let i = 0; i < n; i++) last -= aState[i] * st[i];
+        dx[n - 1] = last;
+        return dx;
+      }
+
+      let exploded = false;
+      for (let step = 0; step <= steps; step++) {
+        tArr[step] = step * dt;
+        let yVal = d0;
+        for (let i = 0; i < n; i++) yVal += bRem[i] * x[i];
+        if (!Number.isFinite(yVal) || Math.abs(yVal) > 1e4) {
+          exploded = true;
+          yVal = Math.sign(yVal || 1) * 1e4;
+        }
+        yArr[step] = yVal;
+
+        if (step < steps && !exploded) {
+          const k1 = deriv(x);
+          const x2 = x.map((v, i) => v + 0.5 * dt * k1[i]);
+          const k2 = deriv(x2);
+          const x3 = x.map((v, i) => v + 0.5 * dt * k2[i]);
+          const k3 = deriv(x3);
+          const x4 = x.map((v, i) => v + dt * k3[i]);
+          const k4 = deriv(x4);
+          for (let i = 0; i < n; i++) {
+            x[i] += (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+          }
+        }
+      }
+      return { t: tArr, y: yArr };
+    }
+
+    function simulateStepDiscrete() {
+      const kSigned = state.kSign * state.kAbs;
+      const A = polyTrim(polyAdd(state.D, state.N, kSigned * state.kPrime));
+      const B = polyAdd([0], state.N, kSigned * state.kPrime);
+      const n = A.length - 1;
+      const maxK = 35;
+      const y = new Array(maxK + 1).fill(0);
+      if (n <= 0) return { k: Array.from({ length: maxK + 1 }, (_, i) => i), y };
+
+      const lead = A[0];
+      const a = A.map(c => c / lead);
+      const b = new Array(n + 1).fill(0);
+      for (let i = 0; i < B.length; i++) {
+        const idx = (n + 1) - B.length + i;
+        if (idx >= 0) b[idx] = B[i] / lead;
+      }
+
+      for (let k = 0; k <= maxK; k++) {
+        let val = 0;
+        for (let j = 0; j <= n; j++) {
+          if (k - j >= 0) val += b[j] * 1.0; // escalón u[k-j] = 1
+        }
+        for (let j = 1; j <= n; j++) {
+          if (k - j >= 0) val -= a[j] * y[k - j];
+        }
+        y[k] = Math.max(-1e4, Math.min(1e4, val));
+      }
+      return { k: Array.from({ length: maxK + 1 }, (_, i) => i), y };
+    }
+
+    // =========================================================================
+    // DIBUJO EN CANVAS HiDPI: PLANO COMPLEJO L.G.R.
+    // =========================================================================
+
+    function setupCanvas(id) {
+      const canvas = document.getElementById(id);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function getLGRTransform(W, H) {
+      const scale = Math.min(W, H) / (2 * state.view.halfSpan);
+      const ox = W / 2 - state.view.cx * scale;
+      const oy = H / 2 + state.view.cy * scale;
+      return {
+        scale,
+        toPxX: re => ox + re * scale,
+        toPxY: im => oy - im * scale,
+        toMathX: px => (px - ox) / scale,
+        toMathY: py => (oy - py) / scale
+      };
+    }
+
+    function drawLGR() {
+      const { ctx, W, H } = setupCanvas('canvas-lgr');
+      ctx.clearRect(0, 0, W, H);
+      const T = getLGRTransform(W, H);
+
+      const xMin = T.toMathX(0), xMax = T.toMathX(W);
+      const yMin = T.toMathY(H), yMax = T.toMathY(0);
+      document.getElementById('view-bounds-label').textContent =
+        `Re ∈ [${xMin.toFixed(1)}, ${xMax.toFixed(1)}] · Im ∈ [${yMin.toFixed(1)}, ${yMax.toFixed(1)}]`;
+
+      // 1. Sombreado de zona inestable (SPD en plano s, exterior |z|>1 en plano z)
+      if (state.domain === 's') {
+        const xZero = T.toPxX(0);
+        if (xZero < W) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.065)';
+          ctx.fillRect(Math.max(0, xZero), 0, W - Math.max(0, xZero), H);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.065)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(T.toPxX(0), T.toPxY(0), T.scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Grilla adaptativa
+      const rawStep = (xMax - xMin) / 8;
+      const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const norm = rawStep / mag;
+      const gridStep = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10px ui-monospace, monospace';
+
+      const startX = Math.ceil(xMin / gridStep) * gridStep;
+      for (let gx = startX; gx <= xMax; gx += gridStep) {
+        const px = T.toPxX(gx);
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+        if (Math.abs(gx) > 1e-6) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(Number(gx.toFixed(2)).toString(), px, Math.min(H - 14, Math.max(4, T.toPxY(0) + 4)));
+        }
+      }
+      const startY = Math.ceil(yMin / gridStep) * gridStep;
+      for (let gy = startY; gy <= yMax; gy += gridStep) {
+        const py = T.toPxY(gy);
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+        if (Math.abs(gy) > 1e-6) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${Number(gy.toFixed(2))}j`, Math.min(W - 34, Math.max(4, T.toPxX(0) + 5)), py);
+        }
+      }
+
+      // Ejes Real e Imaginario
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, T.toPxY(0)); ctx.lineTo(W, T.toPxY(0));
+      ctx.moveTo(T.toPxX(0), 0); ctx.lineTo(T.toPxX(0), H);
+      ctx.stroke();
+
+      // 3. Capa Regla 9: Asíntotas (ámbar punteadas)
+      if (document.getElementById('chk-r9').checked && state.asymptotes) {
+        const { sigma, angles } = state.asymptotes;
+        const sx = T.toPxX(sigma), sy = T.toPxY(0);
+        const lenPx = Math.max(W, H) * 1.5;
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.lineWidth = 1.6;
+        angles.forEach(deg => {
+          const rad = (deg * Math.PI) / 180;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + lenPx * Math.cos(rad), sy - lenPx * Math.sin(rad));
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Marcador del centroide σ_A
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Capa Regla 4: Segmentos del Eje Real
+      if (document.getElementById('chk-r4').checked) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.25)';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'butt';
+        const y0 = T.toPxY(0);
+        state.realSegments.forEach(([a, b]) => {
+          const x1 = a === -Infinity ? 0 : T.toPxX(a);
+          const x2 = b === Infinity ? W : T.toPxX(b);
+          ctx.beginPath();
+          ctx.moveTo(x1, y0);
+          ctx.lineTo(x2, y0);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // 5. Dibujo de todas las ramas del L.G.R.
+      state.branches.forEach((branch, idx) => {
+        if (branch.length < 2) return;
+        ctx.strokeStyle = BRANCH_COLORS[idx % BRANCH_COLORS.length];
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < branch.length; i++) {
+          const px = T.toPxX(branch[i].re);
+          const py = T.toPxY(branch[i].im);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+
+      // 6. Capa Regla 7: Puntos de ruptura (cuadrados ámbar)
+      if (document.getElementById('chk-r7').checked) {
+        state.breakPoints.forEach(bp => {
+          const px = T.toPxX(bp.x), py = T.toPxY(0);
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(px - 4.5, py - 4.5, 9, 9);
+          ctx.strokeRect(px - 4.5, py - 4.5, 9, 9);
+        });
+      }
+
+      // 7. Polos L.A. (×) y Ceros L.A. (○)
+      state.poles.forEach(p => {
+        const px = T.toPxX(p.re), py = T.toPxY(p.im);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.6;
+        const s = 6;
+        ctx.beginPath();
+        ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s);
+        ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s);
+        ctx.stroke();
+      });
+
+      state.zeros.forEach(z => {
+        const zx = T.toPxX(z.re), zy = T.toPxY(z.im);
+        ctx.strokeStyle = '#8b5cf6';
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(zx, zy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 8. Polos actuales en Lazo Cerrado (diamantes brillantes)
+      state.currentRoots.forEach(r => {
+        const px = T.toPxX(r.re), py = T.toPxY(r.im);
+        const bad = isRootUnstable(r);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = bad ? '#ef4444' : '#2563eb';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-5.5, -5.5, 11, 11);
+        ctx.strokeRect(-5.5, -5.5, 11, 11);
+        ctx.restore();
+      });
+
+      // 9. Inspector de Ángulo (vectores desde polos y ceros a s0)
+      if (document.getElementById('chk-inspector').checked && state.inspectPoint) {
+        const s0 = state.inspectPoint;
+        const sx = T.toPxX(s0.re), sy = T.toPxY(s0.im);
+
+        state.poles.forEach(p => {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(T.toPxX(p.re), T.toPxY(p.im));
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        state.zeros.forEach(z => {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(139, 92, 246, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(T.toPxX(z.re), T.toPxY(z.im));
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = '#7c3aed';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // DIBUJO DE RESPUESTA AL ESCALÓN
+    // =========================================================================
+    function drawStepChart() {
+      const { ctx, W, H } = setupCanvas('canvas-step');
+      ctx.clearRect(0, 0, W, H);
+      const pad = { top: 16, right: 16, bottom: 28, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const anyUnstable = state.currentRoots.some(isRootUnstable);
+
+      if (state.domain === 's') {
+        const sim = simulateStepContinuous();
+        const tMax = sim.t[sim.t.length - 1];
+        let yMin = 0, yMax = 1.2;
+        sim.y.forEach(v => {
+          if (v < yMin) yMin = v;
+          if (v > yMax) yMax = v;
+        });
+        if (Math.max(Math.abs(yMin), Math.abs(yMax)) > 20) {
+          yMin = Math.max(-20, yMin);
+          yMax = Math.min(20, yMax);
+        }
+        const span = Math.max(0.8, yMax - yMin);
+        yMin -= span * 0.12;
+        yMax += span * 0.12;
+
+        const mapX = tv => pad.left + (tv / tMax) * plotW;
+        const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+        drawStepGrid(ctx, pad, plotW, plotH, 0, tMax, yMin, yMax, 's');
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, pad.top, plotW, plotH); ctx.clip();
+        ctx.strokeStyle = anyUnstable ? '#ef4444' : '#2563eb';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < sim.t.length; i++) {
+          const px = mapX(sim.t[i]);
+          const py = mapY(Math.max(yMin - 5, Math.min(yMax + 5, sim.y[i])));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const sim = simulateStepDiscrete();
+        const maxK = sim.k[sim.k.length - 1];
+        let yMin = 0, yMax = 1.2;
+        sim.y.forEach(v => {
+          if (v < yMin) yMin = v;
+          if (v > yMax) yMax = v;
+        });
+        if (Math.max(Math.abs(yMin), Math.abs(yMax)) > 20) {
+          yMin = Math.max(-20, yMin);
+          yMax = Math.min(20, yMax);
+        }
+        const span = Math.max(0.8, yMax - yMin);
+        yMin -= span * 0.12;
+        yMax += span * 0.12;
+
+        const mapX = kv => pad.left + (kv / maxK) * plotW;
+        const mapY = yv => pad.top + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+
+        drawStepGrid(ctx, pad, plotW, plotH, 0, maxK, yMin, yMax, 'k');
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, pad.top, plotW, plotH); ctx.clip();
+        const col = anyUnstable ? '#ef4444' : '#2563eb';
+        // Escalera ZOH
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.4;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < maxK; i++) {
+          const x1 = mapX(i), x2 = mapX(i + 1);
+          const y1 = mapY(Math.max(yMin - 5, Math.min(yMax + 5, sim.y[i])));
+          const y2 = mapY(Math.max(yMin - 5, Math.min(yMax + 5, sim.y[i + 1])));
+          if (i === 0) ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y1); ctx.lineTo(x2, y2);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        // Tallos y puntos
+        const y0 = mapY(0);
+        for (let i = 0; i <= maxK; i++) {
+          const px = mapX(i);
+          const py = mapY(Math.max(yMin - 5, Math.min(yMax + 5, sim.y[i])));
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, py); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    function drawStepGrid(ctx, pad, plotW, plotH, xMin, xMax, yMin, yMax, unit) {
+      const mapX = x => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const mapY = y => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 10px ui-monospace, monospace';
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const v = yMin + (i / 4) * (yMax - yMin);
+        const py = mapY(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+        ctx.fillText(v.toFixed(1), pad.left - 5, py);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) {
+        const v = xMin + (i / 5) * (xMax - xMin);
+        const px = mapX(v);
+        ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+        ctx.fillText(unit === 's' ? `${v.toFixed(1)}s` : `k=${Math.round(v)}`, px, pad.top + plotH + 5);
+      }
+
+      if (yMin < 1 && yMax > 1) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath(); ctx.moveTo(pad.left, mapY(1)); ctx.lineTo(pad.left + plotW, mapY(1)); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE PANELES: FÓRMULA, ESTADO, EDITOR Y 12 REGLAS
+    // =========================================================================
+
+    function formatComplex(c, dec = 2) {
+      const r = Math.abs(c.re) < 1e-4 ? 0 : c.re;
+      const im = Math.abs(c.im) < 1e-4 ? 0 : c.im;
+      if (im === 0) return r.toFixed(dec);
+      return `${r.toFixed(dec)} ${im >= 0 ? '+' : '−'} ${Math.abs(im).toFixed(dec)}j`;
+    }
+
+    function buildTransferFunctionLatex() {
+      const v = state.domain;
+      function factorStr(roots) {
+        if (roots.length === 0) return '1';
+        const used = new Array(roots.length).fill(false);
+        const parts = [];
+        for (let i = 0; i < roots.length; i++) {
+          if (used[i]) continue;
+          const r = roots[i];
+          if (Math.abs(r.im) < 1e-4) {
+            used[i] = true;
+            if (Math.abs(r.re) < 1e-4) parts.push(v);
+            else parts.push(`(${v} ${r.re > 0 ? '-' : '+'} ${Math.abs(r.re).toFixed(2)})`);
+          } else {
+            // Emparejar conjugado
+            used[i] = true;
+            for (let j = i + 1; j < roots.length; j++) {
+              if (!used[j] && Math.abs(roots[j].re - r.re) < 1e-3 && Math.abs(roots[j].im + r.im) < 1e-3) {
+                used[j] = true;
+                break;
+              }
+            }
+            const b = -2 * r.re;
+            const c = r.re * r.re + r.im * r.im;
+            parts.push(`(${v}^2 ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(2)}${v} + ${c.toFixed(2)})`);
+          }
+        }
+        return parts.join('');
+      }
+      const kp = state.kPrime === 1 ? '' : `${state.kPrime}\\,`;
+      const num = state.zeros.length === 0 ? `${kp}k` : `${kp}k\\,${factorStr(state.zeros)}`;
+      const den = factorStr(state.poles);
+      return `$$l(${v}) = \\frac{${num}}{${den}}$$`;
+    }
+
+    function updateRulesTable() {
+      const np = state.poles.length;
+      const nz = state.zeros.length;
+      const varName = state.domain;
+
+      // R4 segmentos texto
+      const r4Str = state.realSegments.length === 0
+        ? 'Ninguno'
+        : state.realSegments.map(([a, b]) =>
+            `[${a === -Infinity ? '-∞' : a.toFixed(2)}, ${b === Infinity ? '+∞' : b.toFixed(2)}]`
+          ).join(' ∪ ');
+
+      // R7 puntos de ruptura
+      const r7Str = state.breakPoints.length === 0
+        ? 'Ninguno'
+        : state.breakPoints.map(bp => `${varName} = ${bp.x.toFixed(3)} (k = ${bp.k.toFixed(3)})`).join(', ');
+
+      // R9 asíntotas
+      const r9Str = !state.asymptotes
+        ? 'N.A. (ηp = ηz)'
+        : `σ_A = ${state.asymptotes.sigma.toFixed(3)} ; φ_A = ${state.asymptotes.angles.map(a => `${a.toFixed(0)}°`).join(', ')}`;
+
+      // R10 cruces
+      const r10Str = state.crossings.length === 0
+        ? 'Sin cruce detectado en el rango'
+        : state.crossings.map(c =>
+            state.domain === 's'
+              ? `±${c.im.toFixed(2)}j (k_cr ≈ ${c.k.toFixed(2)})`
+              : `${formatComplex(c, 2)} (k_cr ≈ ${c.k.toFixed(3)})`
+          ).join(' ; ');
+
+      // R12 ángulos de salida en polos complejos
+      const depAngles = [];
+      state.poles.forEach((p, idx) => {
+        if (p.im > 1e-4) {
+          let sumZ = 0, sumP = 0;
+          state.zeros.forEach(z => sumZ += Math.atan2(p.im - z.im, p.re - z.re) * 180 / Math.PI);
+          state.poles.forEach((pm, j) => {
+            if (j !== idx) sumP += Math.atan2(p.im - pm.im, p.re - pm.re) * 180 / Math.PI;
+          });
+          let theta = (state.kSign > 0 ? 180 : 0) + sumZ - sumP;
+          while (theta > 180) theta -= 360;
+          while (theta <= -180) theta += 360;
+          depAngles.push(`En ${formatComplex(p, 2)}: ${theta.toFixed(1)}°`);
+        }
+      });
+      const r12Str = depAngles.length === 0 ? 'N.A. (sin polos complejos)' : depAngles.join(' ; ');
+
+      const rows = [
+        ['R1', 'N° de ramas', `${np} ramas`],
+        ['R2', 'Polos inicio (k→0)', np ? state.poles.map(p => formatComplex(p, 2)).join(', ') : '—'],
+        ['R3', 'Ceros fin (k→∞)', `${nz ? state.zeros.map(z => formatComplex(z, 2)).join(', ') : 'Ninguno finito'} ${np > nz ? `+ ${np - nz} en ∞` : ''}`],
+        ['R4', 'Eje real', r4Str],
+        ['R7', 'Salida / llegada', r7Str],
+        ['R8', 'Ángulos eje real', state.breakPoints.length ? '±90° (2 ramas)' : 'N.A.'],
+        ['R9', 'Asíntotas', r9Str],
+        ['R10', 'Cruce estabilidad', r10Str],
+        ['R11', 'Modo k < 0', state.kSign < 0 ? 'ACTIVO (Reglas 4, 9 y 12 invertidas)' : 'Inactivo (k > 0 estándar)'],
+        ['R12', 'Ángulos salida', r12Str]
+      ];
+
+      document.getElementById('rules-table-body').innerHTML = rows.map(([code, name, val]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 pr-2 font-extrabold text-blue-700 whitespace-nowrap">${code}</td>
+          <td class="py-1.5 pr-2 font-semibold text-slate-700 whitespace-nowrap">${name}</td>
+          <td class="py-1.5 font-mono-num text-[11px] text-slate-800">${val}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updatePZEditor() {
+      const container = document.getElementById('pz-editor-list');
+      let html = '';
+      state.poles.forEach((p, idx) => {
+        if (p.im < -1e-4) return; // mostrar par complejo como una sola ficha
+        const isComp = p.im > 1e-4;
+        const label = isComp ? `× ${p.re.toFixed(2)} ± ${p.im.toFixed(2)}j` : `× ${p.re.toFixed(2)}`;
+        html += `
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 border border-slate-300 text-[11px] font-mono-num font-bold text-slate-800">
+            ${label}
+            <button onclick="removePole(${idx})" class="text-rose-600 hover:text-rose-800 font-extrabold">✕</button>
+          </span>
+        `;
+      });
+      state.zeros.forEach((z, idx) => {
+        html += `
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-violet-50 border border-violet-300 text-[11px] font-mono-num font-bold text-violet-900">
+            ○ ${z.re.toFixed(2)}
+            <button onclick="removeZero(${idx})" class="text-rose-600 hover:text-rose-800 font-extrabold">✕</button>
+          </span>
+        `;
+      });
+      container.innerHTML = html || '<span class="text-xs text-slate-400">Sin polos ni ceros. Agrega uno arriba.</span>';
+    }
+
+    function updateLiveStatus() {
+      const kSigned = state.kSign * state.kAbs;
+      document.getElementById('step-status-note').textContent = `k = ${kSigned.toFixed(3)}`;
+
+      // Determinar estabilidad
+      let status = 'ESTABLE';
+      let badgeCls = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      const anyUnstable = state.currentRoots.some(isRootUnstable);
+      const anyMarginal = state.currentRoots.some(r =>
+        state.domain === 's' ? Math.abs(r.re) <= 1e-3 : Math.abs(Math.hypot(r.re, r.im) - 1) <= 1e-3
+      );
+
+      if (anyUnstable) {
+        status = 'INESTABLE';
+        badgeCls = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else if (anyMarginal) {
+        status = 'MARGINALMENTE ESTABLE';
+        badgeCls = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+      const badge = document.getElementById('live-stab-badge');
+      badge.textContent = status;
+      badge.className = badgeCls;
+
+      // Info dominante
+      const domEl = document.getElementById('live-dominant-info');
+      if (state.currentRoots.length === 0) {
+        domEl.textContent = '';
+      } else if (state.domain === 's') {
+        const comp = state.currentRoots.find(r => r.im > 1e-3);
+        if (comp) {
+          const wn = Math.hypot(comp.re, comp.im);
+          const zeta = -comp.re / wn;
+          domEl.textContent = `Par oscilatorio: ζ = ${zeta.toFixed(3)} · ωn = ${wn.toFixed(2)} rad/s`;
+        } else {
+          domEl.textContent = 'Todos los polos son reales (sin oscilación)';
+        }
+      } else {
+        const maxMag = Math.max(...state.currentRoots.map(r => Math.hypot(r.re, r.im)));
+        domEl.textContent = `Magnitud máxima: |z|_max = ${maxMag.toFixed(4)} (límite: 1.000)`;
+      }
+
+      // Lista de raíces
+      const rootsEl = document.getElementById('live-roots-list');
+      rootsEl.innerHTML = state.currentRoots.map((r, i) => {
+        const bad = isRootUnstable(r);
+        const tag = state.domain === 's'
+          ? (bad ? 'SPD' : 'SPI')
+          : `|z|=${Math.hypot(r.re, r.im).toFixed(3)}`;
+        return `
+          <div class="flex items-center justify-between px-2 py-0.5 rounded bg-slate-800/80 border ${bad ? 'border-rose-500/40 text-rose-300' : 'border-slate-700 text-slate-200'}">
+            <span>${state.domain}${i + 1} = ${formatComplex(r, 3)}</span>
+            <span class="text-[10px] font-bold">${tag}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateAllUI() {
+      document.getElementById('lgr-title').textContent =
+        `Plano Complejo ${state.domain} — Lugar Geométrico de las Raíces (${state.kSign > 0 ? 'k > 0' : 'k < 0'})`;
+      document.getElementById('step-title').textContent =
+        state.domain === 's'
+          ? 'Respuesta al Escalón Unitario en Lazo Cerrado y(t)'
+          : 'Respuesta al Escalón Unitario Discreta en Lazo Cerrado y(kT)';
+
+      const tfEl = document.getElementById('tf-display');
+      tfEl.innerHTML = buildTransferFunctionLatex();
+      renderMathInTarget(tfEl);
+
+      updateLiveStatus();
+      updatePZEditor();
+      updateRulesTable();
+      drawLGR();
+      drawStepChart();
+    }
+
+    // =========================================================================
+    // CONTROLES DE USUARIO Y PRESETS
+    // =========================================================================
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.presetKey = key;
+      state.domain = p.domain;
+      state.kSign = p.kSign;
+      state.kPrime = p.kPrime;
+      state.kAbs = Math.abs(p.kInit);
+      state.kMaxSweep = p.kMaxSweep;
+      state.poles = p.poles.map(x => ({ ...x }));
+      state.zeros = p.zeros.map(x => ({ ...x }));
+      state.inspectPoint = null;
+      document.getElementById('angle-hud').classList.add('hidden');
+      document.getElementById('input-kprime').value = p.kPrime;
+
+      // Actualizar botones de presets
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const isAct = btn.dataset.preset === key;
+        btn.className = isAct
+          ? 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow'
+          : 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white';
+      });
+
+      syncDomainSignButtons();
+      syncKControlsFromState();
+      autoFitView(false);
+      recomputeLGR();
+    }
+
+    function syncDomainSignButtons() {
+      const bs = document.getElementById('btn-dom-s');
+      const bz = document.getElementById('btn-dom-z');
+      bs.className = state.domain === 's'
+        ? 'py-1.5 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm'
+        : 'py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      bz.className = state.domain === 'z'
+        ? 'py-1.5 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm'
+        : 'py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+
+      const bp = document.getElementById('btn-sign-pos');
+      const bn = document.getElementById('btn-sign-neg');
+      bp.className = state.kSign > 0
+        ? 'py-1.5 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm'
+        : 'py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      bn.className = state.kSign < 0
+        ? 'py-1.5 rounded-lg text-xs font-bold transition bg-white text-amber-700 shadow-sm'
+        : 'py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+
+      document.getElementById('k-slider-max').textContent = `${state.kSign < 0 ? '-' : ''}${state.kMaxSweep}`;
+    }
+
+    function setDomain(dom) {
+      state.domain = dom;
+      syncDomainSignButtons();
+      autoFitView(false);
+      recomputeLGR();
+    }
+
+    function setGainSign(sign) {
+      state.kSign = sign;
+      syncDomainSignButtons();
+      syncKControlsFromState();
+      recomputeLGR();
+    }
+
+    function syncKControlsFromState() {
+      const kSigned = state.kSign * state.kAbs;
+      document.getElementById('input-k-exact').value = Number(kSigned.toFixed(4));
+      // Mapear kAbs a slider [0, 1000] en escala logarítmica
+      const minK = 1e-4;
+      const maxK = Math.max(1, state.kMaxSweep);
+      let sVal = 0;
+      if (state.kAbs > minK) {
+        sVal = Math.round(1000 * (Math.log10(Math.min(maxK, state.kAbs)) - Math.log10(minK)) / (Math.log10(maxK) - Math.log10(minK)));
+      }
+      document.getElementById('slider-k').value = Math.max(0, Math.min(1000, sVal));
+    }
+
+    function onSliderKInput(rawVal) {
+      const v = parseInt(rawVal, 10);
+      const minK = 1e-4;
+      const maxK = Math.max(1, state.kMaxSweep);
+      state.kAbs = v === 0 ? 0 : Math.pow(10, Math.log10(minK) + (v / 1000) * (Math.log10(maxK) - Math.log10(minK)));
+      document.getElementById('input-k-exact').value = Number((state.kSign * state.kAbs).toFixed(4));
+      updateCurrentK();
+    }
+
+    function onExactKInput(rawVal) {
+      const num = parseFloat(rawVal);
+      if (isNaN(num)) return;
+      if (num < 0 && state.kSign > 0) { state.kSign = -1; syncDomainSignButtons(); }
+      else if (num > 0 && state.kSign < 0) { state.kSign = 1; syncDomainSignButtons(); }
+      state.kAbs = Math.abs(num);
+      recomputeLGR();
+    }
+
+    function onKPrimeChange(rawVal) {
+      const num = parseFloat(rawVal);
+      if (isNaN(num) || num <= 0) return;
+      state.kPrime = num;
+      recomputeLGR();
+    }
+
+    // Editor de polos y ceros
+    function addRealPole() {
+      if (state.poles.length >= 6) return;
+      state.poles.push({ re: -1.5 - state.poles.length * 0.5, im: 0 });
+      recomputeLGR();
+    }
+
+    function addComplexPolePair() {
+      if (state.poles.length >= 5) return;
+      state.poles.push({ re: -1.5, im: 1.5 }, { re: -1.5, im: -1.5 });
+      recomputeLGR();
+    }
+
+    function addRealZero() {
+      if (state.zeros.length >= state.poles.length) return;
+      state.zeros.push({ re: -0.8 - state.zeros.length * 0.6, im: 0 });
+      recomputeLGR();
+    }
+
+    function removePole(idx) {
+      const p = state.poles[idx];
+      if (Math.abs(p.im) > 1e-4) {
+        state.poles = state.poles.filter(item =>
+          !(Math.abs(item.re - p.re) < 1e-3 && Math.abs(Math.abs(item.im) - Math.abs(p.im)) < 1e-3)
+        );
+      } else {
+        state.poles.splice(idx, 1);
+      }
+      recomputeLGR();
+    }
+
+    function removeZero(idx) {
+      state.zeros.splice(idx, 1);
+      recomputeLGR();
+    }
+
+    function clearPolesZeros() {
+      state.poles = [];
+      state.zeros = [];
+      recomputeLGR();
+    }
+
+    // Zoom y Auto-ajustar
+    function zoomCanvas(factor) {
+      state.view.halfSpan = Math.max(0.3, Math.min(40, state.view.halfSpan * factor));
+      drawLGR();
+    }
+
+    function autoFitView(redraw = true) {
+      if (state.domain === 'z') {
+        state.view = { cx: 0.2, cy: 0, halfSpan: 1.65 };
+      } else {
+        const xs = [0], ys = [0];
+        state.poles.forEach(p => { xs.push(p.re); ys.push(Math.abs(p.im)); });
+        state.zeros.forEach(z => { xs.push(z.re); ys.push(Math.abs(z.im)); });
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const maxY = Math.max(...ys);
+        const cx = 0.5 * (minX + maxX);
+        const span = Math.max(2.0, (maxX - minX) * 0.85, maxY * 1.8);
+        state.view = { cx, cy: 0, halfSpan: span };
+      }
+      if (redraw) drawLGR();
+    }
+
+    function toggleInspector() {
+      const active = document.getElementById('chk-inspector').checked;
+      if (!active) {
+        state.inspectPoint = null;
+        document.getElementById('angle-hud').classList.add('hidden');
+      }
+      drawLGR();
+    }
+
+    function updateAngleHUD(s0) {
+      const hud = document.getElementById('angle-hud');
+      let sumZ = 0, sumP = 0;
+      let prodZ = 1, prodP = 1;
+      state.zeros.forEach(z => {
+        sumZ += Math.atan2(s0.im - z.im, s0.re - z.re) * 180 / Math.PI;
+        prodZ *= Math.hypot(s0.re - z.re, s0.im - z.im);
+      });
+      state.poles.forEach(p => {
+        sumP += Math.atan2(s0.im - p.im, s0.re - p.re) * 180 / Math.PI;
+        prodP *= Math.hypot(s0.re - p.re, s0.im - p.im);
+      });
+      let net = sumZ - sumP;
+      while (net > 180) net -= 360;
+      while (net <= -180) net += 360;
+
+      const target = state.kSign > 0 ? 180 : 0;
+      const errDeg = state.kSign > 0 ? Math.abs(Math.abs(net) - 180) : Math.abs(net);
+      const onLGR = errDeg < 6;
+      const kMag = prodZ > 1e-8 ? prodP / (state.kPrime * prodZ) : Infinity;
+
+      hud.classList.remove('hidden');
+      hud.innerHTML = `
+        <div class="font-extrabold text-sky-300">Punto s₀ = ${formatComplex(s0, 2)}</div>
+        <div class="font-mono-num">Σ∠(s₀−z) − Σ∠(s₀−p) = <span class="font-bold text-amber-300">${net.toFixed(1)}°</span></div>
+        <div class="${onLGR ? 'text-emerald-400' : 'text-rose-400'} font-bold">
+          ${onLGR ? '✓ Cumple condición de ángulo' : `✕ No cumple (objetivo: ${target === 180 ? '±180°' : '0°'})`}
+        </div>
+        <div class="font-mono-num text-slate-300">Ganancia |k| = 1/|gᵣ(s₀)| = ${Number.isFinite(kMag) ? kMag.toFixed(3) : '∞'}</div>
+      `;
+    }
+
+    // =========================================================================
+    // EVENTOS DE MOUSE / TÁCTIL SOBRE EL CANVAS L.G.R.
+    // =========================================================================
+    function initCanvasInteractions() {
+      const canvas = document.getElementById('canvas-lgr');
+
+      function getCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { px: clientX - rect.left, py: clientY - rect.top, W: rect.width, H: rect.height };
+      }
+
+      function onDown(e) {
+        const { px, py, W, H } = getCoords(e);
+        const T = getLGRTransform(W, H);
+
+        // 1. Verificar si hizo clic sobre un polo o cero para arrastrarlo
+        for (let i = 0; i < state.poles.length; i++) {
+          const p = state.poles[i];
+          if (Math.hypot(T.toPxX(p.re) - px, T.toPxY(p.im) - py) < 14) {
+            let conjIdx = -1;
+            if (Math.abs(p.im) > 1e-4) {
+              conjIdx = state.poles.findIndex((o, j) => j !== i && Math.abs(o.re - p.re) < 1e-3 && Math.abs(o.im + p.im) < 1e-3);
+            }
+            state.dragging = { type: 'pole', index: i, conjIndex: conjIdx };
+            return;
+          }
+        }
+        for (let i = 0; i < state.zeros.length; i++) {
+          const z = state.zeros[i];
+          if (Math.hypot(T.toPxX(z.re) - px, T.toPxY(z.im) - py) < 14) {
+            state.dragging = { type: 'zero', index: i, conjIndex: -1 };
+            return;
+          }
+        }
+
+        // 2. Si el Inspector de Ángulo está activo, inspeccionar punto s0
+        if (document.getElementById('chk-inspector').checked) {
+          state.inspectPoint = { re: T.toMathX(px), im: T.toMathY(py) };
+          updateAngleHUD(state.inspectPoint);
+          drawLGR();
+        }
+      }
+
+      function onMove(e) {
+        if (!state.dragging) return;
+        e.preventDefault();
+        const { px, py, W, H } = getCoords(e);
+        const T = getLGRTransform(W, H);
+        const re = Number(T.toMathX(px).toFixed(2));
+        const im = Number(T.toMathY(py).toFixed(2));
+
+        if (state.dragging.type === 'pole') {
+          const p = state.poles[state.dragging.index];
+          p.re = re;
+          if (state.dragging.conjIndex >= 0) {
+            p.im = Math.abs(im) < 0.05 ? 0.05 : im;
+            const conj = state.poles[state.dragging.conjIndex];
+            conj.re = re;
+            conj.im = -p.im;
+          } else {
+            p.im = 0; // polo real se mantiene en eje real
+          }
+        } else {
+          state.zeros[state.dragging.index].re = re;
+          state.zeros[state.dragging.index].im = 0;
+        }
+        recomputeLGR();
+      }
+
+      function onUp() {
+        state.dragging = null;
+      }
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // =========================================================================
+    // KATEX E INICIALIZACIÓN
+    // =========================================================================
+    function renderMathInTarget(target) {
+      if (window.renderMathInElement) {
+        renderMathInElement(target, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      drawLGR();
+      drawStepChart();
+    });
+
+    window.addEventListener('load', () => {
+      renderMathInTarget(document.body);
+      initCanvasInteractions();
+      loadPreset('c2022');
+    });
+  </script>
+</body>
+</html>
