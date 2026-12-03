@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Interactivo: Respuesta en Frecuencia (Nyquist, Bode y Retardo) — Sistemas de Control (547353, UdeC)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .range-amber {
+      accent-color: #d97706 !important;
+    }
+    .range-emerald {
+      accent-color: #059669 !important;
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
+    .chevron-icon {
+      transition: transform 0.25s ease;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.15rem 0;
+      margin: 0.2rem 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       1. ENCABEZADO INSTITUCIONAL Y SELECTOR DE 5 CASOS CONCEPTUALES PUROS
+       ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <a href="index.html"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition normal-case">
+              ← Índice
+            </a>
+            <span>Universidad de Concepción · Depto. Ing. Eléctrica · 547353</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight mt-1">
+            Laboratorio Interactivo: Respuesta en Frecuencia (Nyquist, Bode y Retardo)
+          </h1>
+        </div>
+        <div class="text-xs text-slate-300 bg-slate-800/90 border border-slate-700 px-3.5 py-2 rounded-xl self-start md:self-auto">
+          <span class="font-bold text-white block">Módulo 5 · Capítulo 6</span>
+          Criterio de Nyquist ($Z = N + P$), Bode y Retardo Puro
+        </div>
+      </div>
+
+      <!-- Selector de 5 Presets Conceptuales -->
+      <div class="flex flex-wrap gap-1.5 pt-1" id="preset-bar">
+        <button data-preset="p1" onclick="loadPreset('p1')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow">
+          1. Tipo 0 — 3er Orden
+        </button>
+        <button data-preset="p2" onclick="loadPreset('p2')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          2. Tipo 1 — Con Integrador
+        </button>
+        <button data-preset="p3" onclick="loadPreset('p3')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          3. 2do Orden (M.G. = ∞ sin retardo)
+        </button>
+        <button data-preset="p4" onclick="loadPreset('p4')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          4. Inestable en L.D. (P = 1)
+        </button>
+        <button data-preset="p5" onclick="loadPreset('p5')"
+          class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white">
+          5. Sistema Discreto l(z)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- =====================================================================
+         2. DASHBOARD SUPERIOR: FÓRMULA ACTUAL + 4 TARJETAS DE TELEMETRÍA
+         ===================================================================== -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span id="preset-tag" class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+            Caso Conceptual 1
+          </span>
+          <h2 id="preset-title" class="text-base sm:text-lg font-extrabold text-slate-900">
+            Tipo 0 — 3er Orden
+          </h2>
+          <p id="preset-desc" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div id="formula-display" class="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 overflow-x-auto">
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas de Telemetría en Vivo -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Tarjeta 1: Criterio de Nyquist -->
+        <div id="card-nyquist" class="p-3.5 rounded-xl border-2 border-emerald-200 bg-emerald-50/60 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">Criterio de Nyquist</span>
+            <span id="badge-stability" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">
+              ESTABLE
+            </span>
+          </div>
+          <div id="val-nyquist-eq" class="font-mono-num text-sm font-extrabold text-slate-900">
+            P = 0 · N = 0 → Z = 0
+          </div>
+          <p id="val-nyquist-note" class="text-[11px] text-slate-600 leading-tight">
+            Sin rodeos al punto crítico (−1, 0).
+          </p>
+        </div>
+
+        <!-- Tarjeta 2: Margen de Ganancia (M.G.) -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Margen de Ganancia (M.G.)</span>
+            <span id="val-wp" class="font-mono-num text-[10px] font-bold text-slate-500">ωp = —</span>
+          </div>
+          <div id="val-mg" class="font-mono-num text-base font-extrabold text-slate-900">
+            — dB
+          </div>
+          <p id="val-mg-sub" class="text-[11px] font-mono-num text-slate-600">
+            — veces
+          </p>
+        </div>
+
+        <!-- Tarjeta 3: Margen de Fase (M.F.) -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Margen de Fase (M.F.)</span>
+            <span id="val-wg" class="font-mono-num text-[10px] font-bold text-slate-500">ωg = —</span>
+          </div>
+          <div id="val-mf" class="font-mono-num text-base font-extrabold text-slate-900">
+            — °
+          </div>
+          <p id="val-mf-sub" class="text-[11px] font-mono-num text-slate-600">
+            — rad
+          </p>
+        </div>
+
+        <!-- Tarjeta 4: Retardo Adicional Soportado -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Retardo Adicional Máx.</span>
+            <span id="val-delay-formula" class="font-mono-num text-[10px] font-bold text-blue-700">MF / ωg</span>
+          </div>
+          <div id="val-trmax" class="font-mono-num text-base font-extrabold text-slate-900">
+            — s
+          </div>
+          <p id="val-trmax-sub" class="text-[11px] text-slate-600">
+            Antes de tocar (−1, 0)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. PANEL DE CONTROLES INTERACTIVOS EN TIEMPO REAL
+         ===================================================================== -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Control 1: Ganancia k -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="slider-k" class="text-xs font-extrabold text-slate-800">Ganancia del Lazo ($k$):</label>
+            <div class="flex items-center gap-1.5">
+              <span id="label-k" class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-slate-900 text-sky-300">2.50</span>
+              <button onclick="resetCurrentPreset()" title="Restablecer valores del preset"
+                class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold transition">
+                Reset
+              </button>
+            </div>
+          </div>
+          <input id="slider-k" type="range" min="0.1" max="15" step="0.05" value="2.5"
+            oninput="onControlChange()" class="w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+          <div class="flex justify-between text-[10px] font-mono-num text-slate-400">
+            <span id="k-min-lbl">0.1</span>
+            <span id="k-max-lbl">15.0</span>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-snug pt-0.5">
+            <strong class="text-blue-700">Efecto:</strong> Subir $k$ escala radialmente el Nyquist y sube el Bode de Magnitud sin cambiar la Fase.
+          </p>
+        </div>
+
+        <!-- Control 2: Retardo Puro (tr o Nr) -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="delay-title" for="slider-delay" class="text-xs font-extrabold text-slate-800">Retardo Puro ($t_r$):</label>
+            <span id="label-delay" class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-slate-900 text-emerald-300">0.00 s</span>
+          </div>
+          <input id="slider-delay" type="range" min="0" max="3" step="0.01" value="0"
+            oninput="onControlChange()" class="range-emerald w-full h-2 bg-slate-300 rounded-lg cursor-pointer" />
+          <div class="flex items-center justify-between gap-2">
+            <span id="delay-min-lbl" class="text-[10px] font-mono-num text-slate-400">0 s</span>
+            <button id="btn-set-trmax" onclick="jumpToMaxDelay()"
+              class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold transition">
+              ⚡ Llevar a retardo máximo (t_r,max)
+            </button>
+            <span id="delay-max-lbl" class="text-[10px] font-mono-num text-slate-400">3.0 s</span>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-snug">
+            <strong class="text-emerald-700">Efecto:</strong> Subir el retardo rota el Nyquist en sentido horario (espiral) y cae la Fase del Bode sin cambiar la Magnitud.
+          </p>
+        </div>
+
+        <!-- Control 3: Inspector de Frecuencia Sincronizado -->
+        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="insp-title" for="slider-w" class="text-xs font-extrabold text-amber-950">Inspector de Frecuencia ($\omega^*$):</label>
+            <span id="label-w" class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-amber-600 text-white">1.00 rad/s</span>
+          </div>
+          <input id="slider-w" type="range" min="0" max="1000" step="1" value="500"
+            oninput="onInspectorChange()" class="range-amber w-full h-2 bg-amber-200 rounded-lg cursor-pointer" />
+          <div id="insp-readout" class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-num bg-white p-2 rounded-lg border border-amber-200">
+            <div><span class="text-slate-500">|l| =</span> <strong id="insp-mag" class="text-slate-900">0.88</strong></div>
+            <div><span class="text-slate-500">dB =</span> <strong id="insp-db" class="text-slate-900">-1.1 dB</strong></div>
+            <div class="col-span-2"><span class="text-slate-500">∠l =</span> <strong id="insp-phase" class="text-amber-700">-135.0°</strong></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4. GRÁFICOS SINCRONIZADOS DE ALTA RESOLUCIÓN (NYQUIST + BODE)
+         ===================================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Columna Izquierda (6 cols): Diagrama de Nyquist -->
+      <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Diagrama de Nyquist</h3>
+            <p class="text-[11px] text-slate-500">Plano complejo $\text{Re}\{l\}$ vs. $\text{Im}\{l\}$ con punto crítico $(-1, 0)$</p>
+          </div>
+          <!-- Controles de Zoom -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeZoom(0.75)" title="Acercar"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-200 transition">+</button>
+            <button onclick="changeZoom(1.33)" title="Alejar"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-200 transition">−</button>
+            <button onclick="resetZoom()" title="Restablecer zoom"
+              class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">Reset</button>
+          </div>
+        </div>
+
+        <!-- Canvas Nyquist HiDPI -->
+        <div class="w-full h-[380px] sm:h-[430px] rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+          <canvas id="canvas-nyquist" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Checkboxes y Leyenda -->
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs pt-0.5">
+          <div class="flex flex-wrap items-center gap-3 font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="chk-mirror" type="checkbox" checked onchange="renderAllCharts()" class="accent-blue-600 w-3.5 h-3.5" />
+              <span>Rama $\omega &lt; 0$ (espejo)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="chk-unit" type="checkbox" checked onchange="renderAllCharts()" class="accent-blue-600 w-3.5 h-3.5" />
+              <span>Círculo $|l| = 1$</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-bold">
+            <span class="text-blue-600">━ ω &gt; 0</span>
+            <span class="text-slate-400">┄ ω &lt; 0</span>
+            <span class="text-rose-600">✕ (−1, 0)</span>
+            <span class="text-amber-600">● ω*</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna Derecha (6 cols): Diagramas de Bode Apilados -->
+      <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Diagrama de Bode (Magnitud y Fase)</h3>
+            <p id="bode-subtitle" class="text-[11px] text-slate-500">Eje horizontal logarítmico $\omega$ (rad/s) · Fase continua desenvuelta</p>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] font-bold">
+            <span class="text-emerald-700">↕ M.G. / M.F.</span>
+            <span class="text-amber-600">● ω*</span>
+          </div>
+        </div>
+
+        <!-- Bode Magnitud -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>Magnitud $20\log_{10}|l|$ (dB)</span>
+            <span class="text-slate-400">Referencia: 0 dB</span>
+          </div>
+          <div class="w-full h-[195px] sm:h-[205px] rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+            <canvas id="canvas-bode-mag" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Bode Fase -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <span>Fase desenvuelta $\arg\{l\}$ (grados)</span>
+            <span class="text-rose-600">Referencia: −180°</span>
+          </div>
+          <div class="w-full h-[195px] sm:h-[205px] rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+            <canvas id="canvas-bode-phase" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =====================================================================
+         5. GUÍA VISUAL RÁPIDA COLAPSABLE (3 TARJETAS CONCEPTUALES)
+         ===================================================================== -->
+    <details class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <summary class="px-5 py-4 cursor-pointer flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-sky-400 text-xs font-extrabold flex items-center justify-center">?</span>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Guía Visual Rápida: Intuición de Nyquist, Bode y Retardo</h3>
+            <p class="text-xs text-slate-500">Haz clic para desplegar las 3 reglas clave de interpretación</p>
+          </div>
+        </div>
+        <svg class="chevron-icon w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+
+      <div class="p-5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2">
+          <h4 class="font-extrabold text-blue-900">1. ¿Qué pasa al mover la ganancia $k$?</h4>
+          <p>
+            Multiplicar $l(s)$ por $k > 0$ multiplica todos los módulos por $k$ sin tocar los ángulos:
+          </p>
+          <p class="font-mono-num text-xs bg-white p-2 rounded border border-blue-100">
+            $|k\,l(j\omega)| = k\,|l(j\omega)|$, $\;\arg\{k\,l\} = \arg\{l\}$
+          </p>
+          <p>
+            En <strong>Nyquist</strong> la curva se estira radialmente desde el origen; en <strong>Bode</strong> la curva de magnitud sube verticalmente $+20\log_{10}(k)$ dB mientras la fase queda idéntica.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+          <h4 class="font-extrabold text-emerald-900">2. ¿Qué pasa al agregar retardo $e^{-t_r s}$?</h4>
+          <p>
+            Un retardo puro tiene módulo unitario pero agrega un desfase negativo proporcional a $\omega$:
+          </p>
+          <p class="font-mono-num text-xs bg-white p-2 rounded border border-emerald-100">
+            $|e^{-j\omega t_r}| = 1$, $\;\arg\{e^{-j\omega t_r}\} = -\omega t_r\text{ (rad)}$
+          </p>
+          <p>
+            En <strong>Nyquist</strong> la curva se enrolla en espiral horaria hacia $(-1,0)$; en <strong>Bode</strong> la magnitud no cambia ($\omega_g$ queda fija), pero la fase cae rápidamente. El sistema alcanza el límite cuando $t_{r,\text{add}} = \dfrac{M.F._{\text{rad}}}{\omega_g}$.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
+          <h4 class="font-extrabold text-amber-900">3. Nyquist vs. Bode y el caso $P > 0$</h4>
+          <p>
+            Ambos gráficos muestran exactamente el mismo número complejo $l(j\omega)$ (compruébalo moviendo el <strong>Inspector $\omega^*$</strong>).
+          </p>
+          <p class="font-mono-num text-xs bg-white p-2 rounded border border-amber-100">
+            Criterio de Nyquist: $Z = N + P = 0 \iff N = -P$
+          </p>
+          <p>
+            Cuando el lazo directo ya tiene polos inestables ($P > 0$, como en el <strong>Preset 4</strong>), leer solo Bode puede engañar: se requiere el <strong>Criterio de Nyquist completo</strong> para verificar que existan $P$ rodeos antihorarios a $(-1, 0)$.
+          </p>
+        </div>
+      </div>
+    </details>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DEFINICIÓN DE LOS 5 PRESETS CONCEPTUALES PUROS
+    // =========================================================================
+    const PRESETS = {
+      p1: {
+        tag: 'Caso Conceptual 1 · Continuo',
+        title: 'Tipo 0 — 3er Orden',
+        desc: 'Sistema estable en lazo directo (P = 0) con M.G. y M.F. finitos. Cruza (−1, 0) al aumentar k o t_r.',
+        isDiscrete: false,
+        P: 0,
+        hasIntegrator: false,
+        kDefault: 2.5,
+        kMin: 0.1,
+        kMax: 15.0,
+        kStep: 0.05,
+        delayDefault: 0,
+        delayMax: 3.0,
+        wMin: 0.05,
+        wMax: 50,
+        defaultZoom: 2.6,
+        formulaLatex: (k, tr) => `$$l(s) = \\frac{${k.toFixed(2)}}{(s+1)^3}${tr > 0 ? `\\,e^{-${tr.toFixed(2)}s}` : ''}$$`,
+        evalL(w, k, tr) {
+          // 1/(jw+1)^3
+          const magDen = Math.pow(1 + w * w, 1.5);
+          const mag = k / magDen;
+          const phaseRad = -3 * Math.atan(w) - w * tr;
+          return {
+            mag,
+            phaseRad,
+            phaseDeg: phaseRad * 180 / Math.PI,
+            re: mag * Math.cos(phaseRad),
+            im: mag * Math.sin(phaseRad)
+          };
+        }
+      },
+
+      p2: {
+        tag: 'Caso Conceptual 2 · Continuo',
+        title: 'Tipo 1 — Con Integrador',
+        desc: 'El integrador (1/s) hace que el Nyquist parta asintóticamente desde −90° (eje imaginario negativo).',
+        isDiscrete: false,
+        P: 0,
+        hasIntegrator: true,
+        kDefault: 0.8,
+        kMin: 0.05,
+        kMax: 5.0,
+        kStep: 0.02,
+        delayDefault: 0,
+        delayMax: 3.0,
+        wMin: 0.08,
+        wMax: 50,
+        defaultZoom: 2.8,
+        formulaLatex: (k, tr) => `$$l(s) = \\frac{${k.toFixed(2)}}{s(s+1)(0.5s+1)}${tr > 0 ? `\\,e^{-${tr.toFixed(2)}s}` : ''}$$`,
+        evalL(w, k, tr) {
+          const mag = k / (w * Math.sqrt(1 + w * w) * Math.sqrt(1 + 0.25 * w * w));
+          const phaseRad = -Math.PI / 2 - Math.atan(w) - Math.atan(0.5 * w) - w * tr;
+          return {
+            mag,
+            phaseRad,
+            phaseDeg: phaseRad * 180 / Math.PI,
+            re: mag * Math.cos(phaseRad),
+            im: mag * Math.sin(phaseRad)
+          };
+        }
+      },
+
+      p3: {
+        tag: 'Caso Conceptual 3 · Continuo',
+        title: '2do Orden (M.G. = ∞ sin retardo)',
+        desc: 'Sin retardo la fase nunca llega a −180° (M.G. = ∞). Al agregar retardo t_r > 0, la curva se enrolla en espiral y aparece un cruce de fase finito.',
+        isDiscrete: false,
+        P: 0,
+        hasIntegrator: false,
+        kDefault: 4.0,
+        kMin: 0.2,
+        kMax: 20.0,
+        kStep: 0.1,
+        delayDefault: 0,
+        delayMax: 3.0,
+        wMin: 0.05,
+        wMax: 100,
+        defaultZoom: 3.0,
+        formulaLatex: (k, tr) => `$$l(s) = \\frac{${k.toFixed(2)}}{(s+1)(0.2s+1)}${tr > 0 ? `\\,e^{-${tr.toFixed(2)}s}` : ''}$$`,
+        evalL(w, k, tr) {
+          const mag = k / (Math.sqrt(1 + w * w) * Math.sqrt(1 + 0.04 * w * w));
+          const phaseRad = -Math.atan(w) - Math.atan(0.2 * w) - w * tr;
+          return {
+            mag,
+            phaseRad,
+            phaseDeg: phaseRad * 180 / Math.PI,
+            re: mag * Math.cos(phaseRad),
+            im: mag * Math.sin(phaseRad)
+          };
+        }
+      },
+
+      p4: {
+        tag: 'Caso Conceptual 4 · Continuo (Polo en S.P.D.)',
+        title: 'Inestable en L.D. (P = 1)',
+        desc: 'Criterio de Nyquist completo (Z = N + P): para k < 1 es inestable (N = 0, Z = 1); para k > 1 rodea (−1, 0) en sentido antihorario (N = −1, Z = 0, ¡ESTABLE!).',
+        isDiscrete: false,
+        P: 1,
+        hasIntegrator: false,
+        kDefault: 2.0,
+        kMin: 0.1,
+        kMax: 10.0,
+        kStep: 0.05,
+        delayDefault: 0,
+        delayMax: 2.0,
+        wMin: 0.02,
+        wMax: 80,
+        defaultZoom: 2.8,
+        formulaLatex: (k, tr) => `$$l(s) = \\frac{${k.toFixed(2)}}{s - 1}${tr > 0 ? `\\,e^{-${tr.toFixed(2)}s}` : ''}$$`,
+        evalL(w, k, tr) {
+          // s - 1 = -1 + jw -> ángulo = pi - atan(w), luego ángulo de 1/(s-1) = -pi + atan(w)
+          const mag = k / Math.sqrt(1 + w * w);
+          const phaseRad = -Math.PI + Math.atan(w) - w * tr;
+          return {
+            mag,
+            phaseRad,
+            phaseDeg: phaseRad * 180 / Math.PI,
+            re: mag * Math.cos(phaseRad),
+            im: mag * Math.sin(phaseRad)
+          };
+        }
+      },
+
+      p5: {
+        tag: 'Caso Conceptual 5 · Discreto (T = 0.25 s)',
+        title: 'Sistema Discreto l(z)',
+        desc: 'Evaluado sobre el Círculo Unitario z = e^(jΩT) desde Ω = 0 hasta la frecuencia de Nyquist Ω_N = π/T ≈ 12.57 rad/s.',
+        isDiscrete: true,
+        T: 0.25,
+        P: 0,
+        hasIntegrator: false,
+        kDefault: 0.25,
+        kMin: 0.02,
+        kMax: 1.50,
+        kStep: 0.01,
+        delayDefault: 0,
+        delayMax: 5,
+        wMin: 0.0,
+        wMax: Math.PI / 0.25, // 12.56637 rad/s
+        defaultZoom: 2.6,
+        formulaLatex: (k, nr) => `$$l(z) = \\frac{${k.toFixed(2)}}{(z - 0.5)(z - 0.8)}${nr > 0 ? `\\,z^{-${Math.round(nr)}}` : ''}, \\quad T = 0.25\\text{ s}$$`,
+        evalL(w, k, nr) {
+          const T = 0.25;
+          const th = w * T;
+          const c = Math.cos(th);
+          const s = Math.sin(th);
+          const d1Re = c - 0.5, d1Im = s;
+          const d2Re = c - 0.8, d2Im = s;
+          const mag = k / (Math.hypot(d1Re, d1Im) * Math.hypot(d2Re, d2Im));
+          const a1 = Math.atan2(d1Im, d1Re);
+          const a2 = Math.atan2(d2Im, d2Re);
+          const phaseRad = -(a1 + a2) - nr * th;
+          return {
+            mag,
+            phaseRad,
+            phaseDeg: phaseRad * 180 / Math.PI,
+            re: mag * Math.cos(phaseRad),
+            im: mag * Math.sin(phaseRad)
+          };
+        }
+      }
+    };
+
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    const state = {
+      presetKey: 'p1',
+      k: 2.5,
+      delay: 0,
+      wInspect: 1.0,
+      zoomRadius: 2.6, // semieje visible en Nyquist alrededor de (-0.5, 0) o (0, 0)
+      analysis: null
+    };
+
+    function getPreset() {
+      return PRESETS[state.presetKey];
+    }
+
+    // =========================================================================
+    // MOTOR DE ANÁLISIS: CRUCES ω_g, ω_p, MÁRGENES Y RODEOS N (Z = N + P)
+    // =========================================================================
+
+    function bisectRoot(fn, a, b, iters = 28) {
+      let fa = fn(a);
+      let lo = a, hi = b;
+      for (let i = 0; i < iters; i++) {
+        const mid = 0.5 * (lo + hi);
+        const fm = fn(mid);
+        if ((fa <= 0 && fm <= 0) || (fa >= 0 && fm >= 0)) {
+          lo = mid;
+          fa = fm;
+        } else {
+          hi = mid;
+        }
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    function analyzeSystem() {
+      const p = getPreset();
+      const k = state.k;
+      const d = state.delay;
+
+      // Malla densa de frecuencias para barrido
+      const Npts = 1000;
+      const wArr = new Array(Npts + 1);
+      const pts = new Array(Npts + 1);
+
+      if (p.isDiscrete) {
+        for (let i = 0; i <= Npts; i++) {
+          const w = (i / Npts) * p.wMax;
+          wArr[i] = w;
+          pts[i] = p.evalL(w, k, d);
+        }
+      } else {
+        const logMin = Math.log10(p.wMin);
+        const logMax = Math.log10(p.wMax);
+        for (let i = 0; i <= Npts; i++) {
+          const w = Math.pow(10, logMin + (i / Npts) * (logMax - logMin));
+          wArr[i] = w;
+          pts[i] = p.evalL(w, k, d);
+        }
+      }
+
+      // 1. Buscar frecuencia de cruce de ganancia ω_g (donde |l| = 1)
+      let wg = null;
+      let mfDeg = Infinity;
+      let mfRad = Infinity;
+      let wgPoint = null;
+
+      for (let i = 0; i < Npts; i++) {
+        const m1 = pts[i].mag - 1;
+        const m2 = pts[i + 1].mag - 1;
+        if (m1 * m2 <= 0 && (m1 !== 0 || m2 !== 0)) {
+          const wFound = bisectRoot(w => p.evalL(w, k, d).mag - 1, wArr[i], wArr[i + 1]);
+          wg = wFound;
+          wgPoint = p.evalL(wg, k, d);
+          // Margen de fase = arg(l(jwg)) + 180° (normalizado a [-180, 180] si es necesario, pero usando fase real)
+          mfDeg = wgPoint.phaseDeg + 180;
+          mfRad = mfDeg * Math.PI / 180;
+          break;
+        }
+      }
+
+      // 2. Buscar frecuencia de cruce de fase ω_p (donde fase = -180° para ω > 0)
+      let wp = null;
+      let mgLinear = Infinity;
+      let mgDb = Infinity;
+      let wpPoint = null;
+
+      for (let i = 0; i < Npts; i++) {
+        // Evitar el punto exacto w=0 en Preset 4 donde fase empieza en -180°
+        if (wArr[i] < 1e-4 && state.presetKey === 'p4') continue;
+        const f1 = pts[i].phaseDeg + 180;
+        const f2 = pts[i + 1].phaseDeg + 180;
+        if (f1 * f2 <= 0 && (Math.abs(f1) > 1e-6 || Math.abs(f2) > 1e-6)) {
+          const wFound = bisectRoot(w => p.evalL(w, k, d).phaseDeg + 180, wArr[i], wArr[i + 1]);
+          // Validar que sea un cruce real con w > 0
+          if (wFound > 1e-3) {
+            wp = wFound;
+            wpPoint = p.evalL(wp, k, d);
+            mgLinear = wpPoint.mag > 1e-9 ? (1 / wpPoint.mag) : Infinity;
+            mgDb = Number.isFinite(mgLinear) ? 20 * Math.log10(mgLinear) : Infinity;
+            break;
+          }
+        }
+      }
+
+      // 3. Conteo de rodeos horarios netos N al punto (-1, 0) mediante cambio de argumento de 1 + l(s)
+      let minDistCrit = Infinity;
+      let deltaThetaPos = 0;
+
+      // Para cálculo preciso de N en continuos, extender ligeramente el barrido de w hacia 0 y ∞
+      const Nw = 1200;
+      let prevRe = 0, prevIm = 0;
+      for (let i = 0; i <= Nw; i++) {
+        let w;
+        if (p.isDiscrete) {
+          w = (i / Nw) * p.wMax;
+        } else {
+          const wLo = p.hasIntegrator ? 0.005 : 1e-4;
+          const wHi = 250;
+          w = Math.pow(10, Math.log10(wLo) + (i / Nw) * (Math.log10(wHi) - Math.log10(wLo)));
+        }
+        const val = p.evalL(w, k, d);
+        const re = 1 + val.re;
+        const im = val.im;
+        const dist = Math.hypot(re, im);
+        if (dist < minDistCrit) minDistCrit = dist;
+
+        if (i > 0) {
+          const cross = prevRe * im - prevIm * re;
+          const dot = prevRe * re + prevIm * im;
+          deltaThetaPos += Math.atan2(cross, dot);
+        }
+        prevRe = re;
+        prevIm = im;
+      }
+
+      // Rama espejo (ω < 0) aporta exactamente lo mismo por simetría conjugada
+      let deltaThetaTotal = 2 * deltaThetaPos;
+      // Si hay integrador simple en s=0 (Preset 2), el semicírculo infinitesimal en s=0 mapea a un arco horario de -pi rad
+      if (p.hasIntegrator) {
+        deltaThetaTotal -= Math.PI;
+      }
+
+      // Rodeos horarios netos N = round(-deltaThetaTotal / 2pi)
+      let N = Math.round(-deltaThetaTotal / (2 * Math.PI));
+      if (Object.is(N, -0)) N = 0;
+      const Z = N + p.P;
+
+      // Detectar estabilidad marginal (curva pasa muy cerca de (-1,0))
+      let stabilityStatus = 'stable';
+      if (minDistCrit < 0.025) {
+        stabilityStatus = 'marginal';
+      } else if (Z > 0) {
+        stabilityStatus = 'unstable';
+      }
+
+      // 4. Retardo adicional máximo soportado
+      let trMaxAdd = Infinity;
+      let nrMaxAdd = Infinity;
+      if (wg !== null && Number.isFinite(mfRad)) {
+        if (mfRad <= 0) {
+          trMaxAdd = 0;
+          nrMaxAdd = 0;
+        } else if (p.isDiscrete) {
+          nrMaxAdd = Math.floor(mfRad / (p.T * wg));
+        } else {
+          trMaxAdd = mfRad / wg;
+        }
+      }
+
+      return {
+        wArr, pts,
+        wg, mfDeg, mfRad, wgPoint,
+        wp, mgLinear, mgDb, wpPoint,
+        P: p.P, N, Z, stabilityStatus,
+        trMaxAdd, nrMaxAdd
+      };
+    }
+
+    // =========================================================================
+    // DIBUJO EN CANVAS HiDPI
+    // =========================================================================
+
+    function setupCanvas(id) {
+      const canvas = document.getElementById(id);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: rect.width, H: rect.height };
+    }
+
+    function drawArrowHead(ctx, x1, y1, x2, y2, color) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const len = 7.5;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - len * Math.cos(ang - 0.45), y2 - len * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - len * Math.cos(ang + 0.45), y2 - len * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawNyquist() {
+      const { ctx, W, H } = setupCanvas('canvas-nyquist');
+      ctx.clearRect(0, 0, W, H);
+
+      const p = getPreset();
+      const an = state.analysis;
+      const showMirror = document.getElementById('chk-mirror').checked;
+      const showUnit = document.getElementById('chk-unit').checked;
+
+      // Centro desplazado ligeramente hacia (-0.4, 0) para dar protagonismo a (-1, 0)
+      const cxMath = -0.35;
+      const cyMath = 0;
+      const scale = Math.min(W, H) / (2 * state.zoomRadius);
+      const toX = re => W / 2 + (re - cxMath) * scale;
+      const toY = im => H / 2 - (im - cyMath) * scale;
+
+      const xMin = cxMath - (W / 2) / scale;
+      const xMax = cxMath + (W / 2) / scale;
+      const yMin = cyMath - (H / 2) / scale;
+      const yMax = cyMath + (H / 2) / scale;
+
+      // Grilla adaptativa
+      const rawStep = (xMax - xMin) / 6;
+      const magStep = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const norm = rawStep / magStep;
+      const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * magStep;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10px ui-monospace, monospace';
+
+      for (let gx = Math.ceil(xMin / step) * step; gx <= xMax; gx += step) {
+        const px = toX(gx);
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+        if (Math.abs(gx) > 1e-6) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(Number(gx.toFixed(2)).toString(), px, Math.min(H - 14, Math.max(4, toY(0) + 4)));
+        }
+      }
+      for (let gy = Math.ceil(yMin / step) * step; gy <= yMax; gy += step) {
+        const py = toY(gy);
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+        if (Math.abs(gy) > 1e-6) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${Number(gy.toFixed(2))}j`, Math.min(W - 34, Math.max(4, toX(0) + 5)), py);
+        }
+      }
+
+      // Ejes cartesianos
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, toY(0)); ctx.lineTo(W, toY(0));
+      ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), H);
+      ctx.stroke();
+
+      // Círculo unitario |l| = 1 punteado
+      if (showUnit) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(toX(0), toY(0), 1.0 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Arco esquemático en infinito para Preset 2 (Tipo 1 con integrador)
+      if (p.hasIntegrator && showMirror) {
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.lineWidth = 1.5;
+        const rInf = Math.min(W, H) * 0.44;
+        ctx.beginPath();
+        ctx.arc(toX(0), toY(0), rInf, -Math.PI / 2, Math.PI / 2, false);
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('Cierre en ∞ (R → ∞)', toX(0) + rInf * 0.45, toY(0) - rInf * 0.72);
+        ctx.restore();
+      }
+
+      // Rama espejo ω < 0 (gris punteado)
+      if (showMirror) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < an.pts.length; i++) {
+          const pt = an.pts[i];
+          if (Math.hypot(pt.re, pt.im) > state.zoomRadius * 12) continue;
+          const px = toX(pt.re), py = toY(-pt.im);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rama principal ω > 0 (azul sólido)
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < an.pts.length; i++) {
+        const pt = an.pts[i];
+        if (Math.hypot(pt.re, pt.im) > state.zoomRadius * 12) continue;
+        const px = toX(pt.re), py = toY(pt.im);
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Flechas de dirección sobre la curva ω > 0
+      const arrowIndices = [Math.floor(an.pts.length * 0.25), Math.floor(an.pts.length * 0.55)];
+      arrowIndices.forEach(idx => {
+        if (idx > 2 && idx < an.pts.length - 2) {
+          const p1 = an.pts[idx - 1], p2 = an.pts[idx + 1];
+          if (Math.hypot(p2.re, p2.im) < state.zoomRadius * 2) {
+            const x1 = toX(p1.re), y1 = toY(p1.im);
+            const x2 = toX(p2.re), y2 = toY(p2.im);
+            if (Math.hypot(x2 - x1, y2 - y1) > 1.5) {
+              drawArrowHead(ctx, x1, y1, x2, y2, '#1d4ed8');
+            }
+          }
+        }
+      });
+
+      // Anotación gráfica del Margen de Fase (arco desde eje real negativo hasta cruce |l|=1)
+      if (an.wgPoint && Math.abs(an.mfDeg) < 179) {
+        const angPt = Math.atan2(an.wgPoint.im, an.wgPoint.re); // en rad [-pi, pi]
+        const mfColor = an.mfDeg >= 0 ? '#059669' : '#dc2626';
+
+        // Radio desde origen al punto de cruce |l|=1
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = mfColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        ctx.lineTo(toX(an.wgPoint.re), toY(an.wgPoint.im));
+        ctx.stroke();
+        ctx.restore();
+
+        // Arco de M.F.
+        ctx.strokeStyle = mfColor;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        // En canvas el eje Y está invertido, por lo que el ángulo en canvas es -angPt
+        ctx.arc(toX(0), toY(0), 0.36 * scale, Math.PI, -angPt, an.mfDeg < 0);
+        ctx.stroke();
+
+        // Punto en |l| = 1
+        ctx.fillStyle = mfColor;
+        ctx.beginPath();
+        ctx.arc(toX(an.wgPoint.re), toY(an.wgPoint.im), 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Anotación gráfica del Margen de Ganancia (segmento en eje real negativo)
+      if (an.wpPoint && Math.abs(an.wpPoint.re) < state.zoomRadius * 3) {
+        const mgColor = an.mgDb >= 0 ? '#059669' : '#dc2626';
+        ctx.strokeStyle = mgColor;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        ctx.lineTo(toX(an.wpPoint.re), toY(0));
+        ctx.stroke();
+
+        ctx.fillStyle = mgColor;
+        ctx.beginPath();
+        ctx.arc(toX(an.wpPoint.re), toY(0), 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Punto Crítico (-1, 0) en rojo destacado
+      const cx = toX(-1), cy = toY(0);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.8;
+      const s = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - s, cy - s); ctx.lineTo(cx + s, cy + s);
+      ctx.moveTo(cx + s, cy - s); ctx.lineTo(cx - s, cy + s);
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '800 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('(−1, 0)', cx, cy - 9);
+
+      // Punto brillante sincronizado del Inspector ω*
+      const insp = p.evalL(state.wInspect, state.k, state.delay);
+      const ix = toX(insp.re), iy = toY(insp.im);
+      if (ix >= -20 && ix <= W + 20 && iy >= -20 && iy <= H + 20) {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+        ctx.beginPath();
+        ctx.arc(ix, iy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawBode() {
+      const p = getPreset();
+      const an = state.analysis;
+
+      // ---------- 1. BODE MAGNITUD ----------
+      {
+        const { ctx, W, H } = setupCanvas('canvas-bode-mag');
+        ctx.clearRect(0, 0, W, H);
+        const pad = { top: 14, right: 16, bottom: 26, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const dbMin = -60, dbMax = 40;
+        const mapX = w => p.isDiscrete
+          ? pad.left + (w / p.wMax) * plotW
+          : pad.left + ((Math.log10(Math.max(p.wMin, w)) - Math.log10(p.wMin)) / (Math.log10(p.wMax) - Math.log10(p.wMin))) * plotW;
+        const mapY = db => pad.top + plotH - ((db - dbMin) / (dbMax - dbMin)) * plotH;
+
+        drawBodeGrid(ctx, pad, plotW, plotH, p, mapX, mapY, [-60, -40, -20, 0, 20, 40], 'dB');
+
+        // Línea 0 dB destacada
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.left, mapY(0)); ctx.lineTo(pad.left + plotW, mapY(0)); ctx.stroke();
+
+        // Curva magnitud
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, pad.top, plotW, plotH); ctx.clip();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < an.wArr.length; i++) {
+          const db = 20 * Math.log10(Math.max(1e-6, an.pts[i].mag));
+          const px = mapX(an.wArr[i]), py = mapY(db);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Guía vertical ω_g
+        if (an.wg !== null) {
+          const xwg = mapX(an.wg);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(xwg, pad.top); ctx.lineTo(xwg, pad.top + plotH); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Flecha vertical M.G. en ω_p
+        if (an.wp !== null && an.wpPoint) {
+          const xwp = mapX(an.wp);
+          const dbWp = 20 * Math.log10(Math.max(1e-6, an.wpPoint.mag));
+          const y0 = mapY(0), yWp = mapY(dbWp);
+          const col = an.mgDb >= 0 ? '#059669' : '#dc2626';
+
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(xwp, pad.top); ctx.lineTo(xwp, pad.top + plotH); ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(xwp, y0); ctx.lineTo(xwp, yWp); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`MG ${an.mgDb.toFixed(1)}dB`, Math.min(xwp + 4, pad.left + plotW - 68), 0.5 * (y0 + yWp));
+        }
+
+        // Inspector ω*
+        const insp = p.evalL(state.wInspect, state.k, state.delay);
+        const inspDb = 20 * Math.log10(Math.max(1e-6, insp.mag));
+        const ix = mapX(state.wInspect), iy = mapY(inspDb);
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ix, iy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+      }
+
+      // ---------- 2. BODE FASE ----------
+      {
+        const { ctx, W, H } = setupCanvas('canvas-bode-phase');
+        ctx.clearRect(0, 0, W, H);
+        const pad = { top: 14, right: 16, bottom: 26, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const phMin = -360, phMax = 0;
+        const mapX = w => p.isDiscrete
+          ? pad.left + (w / p.wMax) * plotW
+          : pad.left + ((Math.log10(Math.max(p.wMin, w)) - Math.log10(p.wMin)) / (Math.log10(p.wMax) - Math.log10(p.wMin))) * plotW;
+        const mapY = deg => pad.top + plotH - ((deg - phMin) / (phMax - phMin)) * plotH;
+
+        drawBodeGrid(ctx, pad, plotW, plotH, p, mapX, mapY, [-360, -270, -180, -90, 0], '°');
+
+        // Línea -180° en rojo
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(pad.left, mapY(-180)); ctx.lineTo(pad.left + plotW, mapY(-180)); ctx.stroke();
+        ctx.restore();
+
+        // Curva fase desenvuelta
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, pad.top, plotW, plotH); ctx.clip();
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < an.wArr.length; i++) {
+          const px = mapX(an.wArr[i]), py = mapY(an.pts[i].phaseDeg);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Guía vertical ω_p
+        if (an.wp !== null) {
+          const xwp = mapX(an.wp);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(xwp, pad.top); ctx.lineTo(xwp, pad.top + plotH); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Flecha vertical M.F. en ω_g
+        if (an.wg !== null && an.wgPoint) {
+          const xwg = mapX(an.wg);
+          const y180 = mapY(-180);
+          const yPh = mapY(an.wgPoint.phaseDeg);
+          const col = an.mfDeg >= 0 ? '#059669' : '#dc2626';
+
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(xwg, pad.top); ctx.lineTo(xwg, pad.top + plotH); ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(xwg, y180); ctx.lineTo(xwg, yPh); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`MF ${an.mfDeg.toFixed(1)}°`, Math.min(xwg + 4, pad.left + plotW - 64), 0.5 * (y180 + yPh));
+        }
+
+        // Inspector ω*
+        const insp = p.evalL(state.wInspect, state.k, state.delay);
+        const ix = mapX(state.wInspect), iy = mapY(insp.phaseDeg);
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ix, iy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+      }
+    }
+
+    function drawBodeGrid(ctx, pad, plotW, plotH, preset, mapX, mapY, yTicks, unit) {
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 9.5px ui-monospace, monospace';
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      yTicks.forEach(yv => {
+        const py = mapY(yv);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+        ctx.fillText(`${yv}${unit === '°' ? '°' : ''}`, pad.left - 5, py);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      if (preset.isDiscrete) {
+        [0, 3, 6, 9, preset.wMax].forEach((wv, idx) => {
+          const px = mapX(wv);
+          ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+          ctx.fillText(idx === 4 ? 'π/T' : wv.toFixed(0), px, pad.top + plotH + 5);
+        });
+      } else {
+        [0.1, 1, 10, 50].forEach(wv => {
+          if (wv >= preset.wMin && wv <= preset.wMax) {
+            const px = mapX(wv);
+            ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+            ctx.fillText(`${wv}`, px, pad.top + plotH + 5);
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE TELEMETRÍA Y UI
+    // =========================================================================
+
+    function updateUI() {
+      const p = getPreset();
+      state.analysis = analyzeSystem();
+      const an = state.analysis;
+
+      // Fórmula KaTeX dinámica
+      const fEl = document.getElementById('formula-display');
+      fEl.innerHTML = p.formulaLatex(state.k, state.delay);
+      renderMathInTarget(fEl);
+
+      // Etiquetas de sliders
+      document.getElementById('label-k').textContent = state.k.toFixed(2);
+      document.getElementById('label-delay').textContent = p.isDiscrete
+        ? `${Math.round(state.delay)} muestras`
+        : `${state.delay.toFixed(2)} s`;
+
+      // Tarjeta 1: Criterio de Nyquist
+      const cardN = document.getElementById('card-nyquist');
+      const badge = document.getElementById('badge-stability');
+      const note = document.getElementById('val-nyquist-note');
+      document.getElementById('val-nyquist-eq').textContent = `P = ${an.P} · N = ${an.N} → Z = ${an.Z}`;
+
+      if (an.stabilityStatus === 'stable') {
+        cardN.className = 'p-3.5 rounded-xl border-2 border-emerald-200 bg-emerald-50/60 space-y-1.5';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white';
+        badge.textContent = 'ESTABLE (Z = 0)';
+        note.textContent = an.P === 0
+          ? 'Sin rodeos al punto crítico (−1, 0).'
+          : `${Math.abs(an.N)} rodeo antihorario compensa P = ${an.P}.`;
+      } else if (an.stabilityStatus === 'marginal') {
+        cardN.className = 'p-3.5 rounded-xl border-2 border-amber-300 bg-amber-50 space-y-1.5';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white';
+        badge.textContent = 'MARGINALMENTE ESTABLE';
+        note.textContent = 'La curva pasa sobre el punto crítico (−1, 0).';
+      } else {
+        cardN.className = 'p-3.5 rounded-xl border-2 border-rose-300 bg-rose-50 space-y-1.5';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white';
+        badge.textContent = `INESTABLE (Z = ${an.Z})`;
+        note.textContent = 'Existen polos en la región inestable en L.C.';
+      }
+
+      // Tarjeta 2: M.G.
+      const wSym = p.isDiscrete ? 'Ω' : 'ω';
+      document.getElementById('val-wp').textContent = an.wp !== null ? `${wSym}p = ${an.wp.toFixed(2)} rad/s` : `${wSym}p = ∞`;
+      if (Number.isFinite(an.mgDb)) {
+        document.getElementById('val-mg').textContent = `${an.mgDb.toFixed(2)} dB`;
+        document.getElementById('val-mg').className = `font-mono-num text-base font-extrabold ${an.mgDb >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+        document.getElementById('val-mg-sub').textContent = `${an.mgLinear.toFixed(2)} veces`;
+      } else {
+        document.getElementById('val-mg').textContent = '∞ dB';
+        document.getElementById('val-mg').className = 'font-mono-num text-base font-extrabold text-emerald-700';
+        document.getElementById('val-mg-sub').textContent = 'Sin cruce de −180°';
+      }
+
+      // Tarjeta 3: M.F.
+      document.getElementById('val-wg').textContent = an.wg !== null ? `${wSym}g = ${an.wg.toFixed(2)} rad/s` : `${wSym}g = N/A`;
+      if (Number.isFinite(an.mfDeg)) {
+        document.getElementById('val-mf').textContent = `${an.mfDeg.toFixed(1)}°`;
+        document.getElementById('val-mf').className = `font-mono-num text-base font-extrabold ${an.mfDeg >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+        document.getElementById('val-mf-sub').textContent = `${an.mfRad.toFixed(3)} rad`;
+      } else {
+        document.getElementById('val-mf').textContent = '∞ °';
+        document.getElementById('val-mf').className = 'font-mono-num text-base font-extrabold text-emerald-700';
+        document.getElementById('val-mf-sub').textContent = '|l| nunca alcanza 1';
+      }
+
+      // Tarjeta 4: Retardo máximo adicional
+      if (p.isDiscrete) {
+        document.getElementById('val-delay-formula').textContent = '⌊MF / (T·Ωg)⌋';
+        document.getElementById('val-trmax').textContent = Number.isFinite(an.nrMaxAdd) ? `${an.nrMaxAdd} muestras` : '∞ muestras';
+      } else {
+        document.getElementById('val-delay-formula').textContent = 'MF(rad) / ωg';
+        document.getElementById('val-trmax').textContent = Number.isFinite(an.trMaxAdd) ? `${an.trMaxAdd.toFixed(3)} s` : '∞ s';
+      }
+
+      updateInspectorReadout();
+      renderAllCharts();
+    }
+
+    function updateInspectorReadout() {
+      const p = getPreset();
+      const insp = p.evalL(state.wInspect, state.k, state.delay);
+      const db = 20 * Math.log10(Math.max(1e-6, insp.mag));
+      document.getElementById('label-w').textContent = `${state.wInspect.toFixed(2)} rad/s`;
+      document.getElementById('insp-mag').textContent = insp.mag.toFixed(3);
+      document.getElementById('insp-db').textContent = `${db.toFixed(1)} dB`;
+      document.getElementById('insp-phase').textContent = `${insp.phaseDeg.toFixed(1)}°`;
+    }
+
+    function renderAllCharts() {
+      drawNyquist();
+      drawBode();
+    }
+
+    // =========================================================================
+    // EVENTOS DE CONTROLES Y PRESETS
+    // =========================================================================
+
+    function loadPreset(key) {
+      state.presetKey = key;
+      const p = PRESETS[key];
+      state.k = p.kDefault;
+      state.delay = p.delayDefault;
+      state.zoomRadius = p.defaultZoom;
+
+      // Actualizar botones de preset
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === key;
+        btn.className = active
+          ? 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow'
+          : 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white';
+      });
+
+      document.getElementById('preset-tag').textContent = p.tag;
+      document.getElementById('preset-title').textContent = p.title;
+      document.getElementById('preset-desc').textContent = p.desc;
+
+      // Configurar slider k
+      const sk = document.getElementById('slider-k');
+      sk.min = p.kMin;
+      sk.max = p.kMax;
+      sk.step = p.kStep;
+      sk.value = p.kDefault;
+      document.getElementById('k-min-lbl').textContent = p.kMin;
+      document.getElementById('k-max-lbl').textContent = p.kMax;
+
+      // Configurar slider retardo
+      const sd = document.getElementById('slider-delay');
+      sd.min = 0;
+      sd.max = p.delayMax;
+      sd.step = p.isDiscrete ? 1 : 0.01;
+      sd.value = p.delayDefault;
+      document.getElementById('delay-title').innerHTML = p.isDiscrete ? 'Retardo Discreto ($N_r$):' : 'Retardo Puro ($t_r$):';
+      document.getElementById('delay-min-lbl').textContent = p.isDiscrete ? '0' : '0 s';
+      document.getElementById('delay-max-lbl').textContent = p.isDiscrete ? `${p.delayMax} muestras` : `${p.delayMax} s`;
+      document.getElementById('btn-set-trmax').textContent = p.isDiscrete
+        ? '⚡ Llevar a retardo máx. (Nr,max)'
+        : '⚡ Llevar a retardo máximo (t_r,max)';
+
+      // Configurar Bode e Inspector
+      document.getElementById('bode-subtitle').textContent = p.isDiscrete
+        ? 'Eje horizontal lineal Ω hasta frecuencia de Nyquist π/T ≈ 12.57 rad/s'
+        : 'Eje horizontal logarítmico ω (rad/s) · Fase continua desenvuelta';
+      document.getElementById('insp-title').innerHTML = p.isDiscrete
+        ? 'Inspector de Frecuencia ($\\Omega^*$):'
+        : 'Inspector de Frecuencia ($\\omega^*$):';
+
+      // Frecuencia inicial del inspector
+      document.getElementById('slider-w').value = 450;
+      state.wInspect = sliderToFreq(450);
+
+      renderMathInTarget(document.body);
+      updateUI();
+    }
+
+    function resetCurrentPreset() {
+      loadPreset(state.presetKey);
+    }
+
+    function onControlChange() {
+      state.k = parseFloat(document.getElementById('slider-k').value);
+      state.delay = parseFloat(document.getElementById('slider-delay').value);
+      updateUI();
+    }
+
+    function sliderToFreq(val) {
+      const p = getPreset();
+      const frac = val / 1000;
+      if (p.isDiscrete) {
+        return Math.max(0.01, frac * p.wMax);
+      }
+      const logMin = Math.log10(p.wMin);
+      const logMax = Math.log10(p.wMax);
+      return Math.pow(10, logMin + frac * (logMax - logMin));
+    }
+
+    function onInspectorChange() {
+      const val = parseInt(document.getElementById('slider-w').value, 10);
+      state.wInspect = sliderToFreq(val);
+      updateInspectorReadout();
+      renderAllCharts();
+    }
+
+    function jumpToMaxDelay() {
+      const p = getPreset();
+      const an = state.analysis;
+      if (!an || an.wg === null || !Number.isFinite(an.mfRad)) return;
+
+      if (p.isDiscrete) {
+        const target = Math.max(0, Math.min(p.delayMax, Math.round(state.delay + an.mfRad / (p.T * an.wg))));
+        state.delay = target;
+        document.getElementById('slider-delay').value = target;
+      } else {
+        const target = Math.max(0, Math.min(p.delayMax, state.delay + an.mfRad / an.wg));
+        state.delay = Number(target.toFixed(2));
+        document.getElementById('slider-delay').value = state.delay;
+      }
+      updateUI();
+    }
+
+    function changeZoom(factor) {
+      state.zoomRadius = Math.max(0.4, Math.min(18, state.zoomRadius * factor));
+      renderAllCharts();
+    }
+
+    function resetZoom() {
+      state.zoomRadius = getPreset().defaultZoom;
+      renderAllCharts();
+    }
+
+    // =========================================================================
+    // KATEX E INICIALIZACIÓN
+    // =========================================================================
+    function renderMathInTarget(target) {
+      if (window.renderMathInElement) {
+        renderMathInElement(target, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    window.addEventListener('resize', renderAllCharts);
+    window.addEventListener('load', () => {
+      renderMathInTarget(document.body);
+      loadPreset('p1');
+    });
+  </script>
+</body>
+</html>
